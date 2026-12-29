@@ -1,24 +1,191 @@
 {% extends "base.html" %}
+{% block title %}CivicDesk — Smart Civic Grievance Management System{% endblock %}
+{% block breadcrumb %}Home{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
 {% block content %}
-<section class="banner"><h1>Your city problem, followed to the finish</h1>
- <p>Report it in your own words, see the suggested category, and track every step.</p>
- <a class="btn" href="/analyzer">Report with AI preview</a> <a class="btn alt" href="/timeline">Track a complaint</a></section>
-<div class="stats">
- <div class="stat"><b data-count="{{ total }}">{{ total }}</b>Complaints received</div>
- <div class="stat"><b data-count="{{ open }}">{{ open }}</b>Being handled</div>
- <div class="stat"><b data-count="{{ done }}">{{ done }}</b>Resolved</div>
+<section class="hero">
+  <img class="hero-bg" src="{{ url_for('static', filename='img/civic-hero.jpg') }}" alt="Modern clean neighborhood street">
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <span class="hero-eyebrow">ML &amp; Geo-Enabled Municipal Portal</span>
+    <h1>Your city problem, tracked from report to verified fix.</h1>
+    <p>Report civic issues in English, Telugu, Tamil, or Hindi. Automatic TF-IDF classification, duplicate detection, SLA prioritization, and GPS-verified field repairs keep every complaint accountable.</p>
+    <div class="hero-actions">
+      <a class="btn" href="/analyzer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Report with AI Preview</span>
+      </a>
+      <a class="btn btn-hero-secondary" href="/timeline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Track a complaint</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Complaints Received</div>
+      <div class="stat-value" data-count="{{ total }}">{{ total }}</div>
+      <div class="stat-sub">Logged across all wards</div>
+    </div>
+    <div class="stat-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Actively Handled</div>
+      <div class="stat-value" data-count="{{ open }}">{{ open }}</div>
+      <div class="stat-sub">Submitted, assigned &amp; in progress</div>
+    </div>
+    <div class="stat-icon warning">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Issues Resolved</div>
+      <div class="stat-value" data-count="{{ done }}">{{ done }}</div>
+      <div class="stat-sub">{{ rate }}% completion rate</div>
+    </div>
+    <div class="stat-icon success">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">AI Categories</div>
+      <div class="stat-value">{{ all_categories|length }}</div>
+      <div class="stat-sub">Multilingual keyword &amp; ML support</div>
+    </div>
+    <div class="stat-icon info">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+    </div>
+  </div>
 </div>
-<div class="charts">
- <section><h2>1. Report</h2><p>Type or speak the problem and add a photo or location.</p></section>
- <section><h2>2. Act</h2><p>The admin checks the suggestion and assigns a worker.</p></section>
- <section><h2>3. Confirm</h2><p>Follow the status and rate the result.</p></section>
+
+<div class="grid-asymmetric">
+  <div>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>How CivicDesk Works</h2>
+          <p>Three transparent stages backed by machine learning and GPS verification</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="workflow-step">
+          <div class="workflow-num">1</div>
+          <div>
+            <h3>Report</h3>
+            <p class="text-sm">Type or speak the issue, attach photo evidence, and pin the exact GPS spot.</p>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <div class="workflow-num">2</div>
+          <div>
+            <h3>Classify &amp; Assign</h3>
+            <p class="text-sm">ML predicts the department, checks duplicates, sets urgency, and dispatches a worker.</p>
+          </div>
+        </div>
+        <div class="workflow-step">
+          <div class="workflow-num">3</div>
+          <div>
+            <h3>Verify &amp; Close</h3>
+            <p class="text-sm">Worker uploads geotagged proof within 200 m. Citizens track status and rate the fix.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Live Civic Issue Map</h2>
+          <p>Open geolocated complaints currently being monitored</p>
+        </div>
+        <a class="btn btn-secondary btn-sm" href="/nearby">Near me</a>
+      </div>
+      <div id="home-map" class="map-frame sm"></div>
+      {% if not map_points %}
+      <p class="text-sm text-muted mt-1">Showing municipal center area. Submit a complaint with GPS location to populate pins.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Quick Track</h2>
+          <p>Enter your 8-character tracking code</p>
+        </div>
+      </div>
+      <form action="/timeline" method="get" class="inline-form">
+        <input name="code" placeholder="e.g. A1B2C3D4" required>
+        <button type="submit">Track</button>
+      </form>
+      <div class="flex-gap mt-2">
+        <a class="text-sm" href="/receipt">Download receipt &rarr;</a>
+        <a class="text-sm" href="/my">My dashboard &rarr;</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Public Notices</h2>
+          <p>Latest updates from municipal authorities</p>
+        </div>
+        <a class="text-sm" href="/notices">View all</a>
+      </div>
+      {% for n in notices %}
+      <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <p class="mb-0" style="color:var(--ink);font-size:0.875rem">{{ n.message }}</p>
+        <span class="text-sm text-muted">{{ n.created }} UTC</span>
+      </div>
+      {% else %}
+      <p class="text-sm text-muted">No active notices posted right now.</p>
+      {% endfor %}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Covered Departments</h2>
+          <p>Automatically classified by the ML pipeline</p>
+        </div>
+      </div>
+      <div class="category-chips">
+        {% for c in all_categories %}
+        <span class="cat-chip">{{ c }}{% if cat_counts.get(c) %} &middot; {{ cat_counts[c] }}{% endif %}</span>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-document.querySelectorAll("[data-count]").forEach(el => {
-  const end = Number(el.dataset.count); let n = 0;
-  if (!end) return;
-  const timer = setInterval(() => { n += Math.ceil(end / 30); el.textContent = Math.min(n, end);
-    if (n >= end) clearInterval(timer); }, 30);
+const pts = {{ map_points|tojson }};
+const center = pts.length ? [pts[0].lat, pts[0].lon] : [9.512, 77.634];
+const map = L.map("home-map").setView(center, 13);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap"}).addTo(map);
+const colorMap = {High: "#dc2626", Medium: "#d97706", Low: "#2563eb"};
+pts.forEach(p => {
+  L.circleMarker([p.lat, p.lon], {
+    radius: 7, fillColor: colorMap[p.urgency] || "#2563eb", color: "#fff", weight: 2, fillOpacity: 0.9
+  }).addTo(map).bindPopup(`<strong>${p.category}</strong><br>Status: ${p.status}<br>Urgency: ${p.urgency}`);
 });
+if (pts.length > 1) {
+  map.fitBounds(pts.map(p => [p.lat, p.lon]), {padding: [28, 28], maxZoom: 15});
+}
 </script>
 {% endblock %}

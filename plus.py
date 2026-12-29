@@ -1,24 +1,6 @@
 from math import asin, cos, radians, sin, sqrt
 
-from flask import abort, render_template_string, request, session
-
-PAGE = '{% extends "base.html" %}{% block content %}BODY{% endblock %}'
-
-REOPEN = """<h1>Reopen a complaint</h1><section><p>Use this if the problem was not really fixed.</p>
-<form method="post"><input type="hidden" name="token" value="{{ token }}">
-<input name="code" placeholder="Tracking code" required> <input name="reason" maxlength="300" placeholder="What is still wrong?" required>
-<button>Reopen</button></form><p><strong>{{ message }}</strong></p></section>"""
-
-NEARBY = """<h1>Problems near me</h1><section><button type="button" id="go">Use my location</button> <span id="info"></span></section>
-{% for d, r in rows %}<section><strong>{{ r.category }}</strong><p>{{ r.status }}, about {{ d }} m away</p></section>
-{% else %}<section>{{ "No open problems within 1 km." if searched else "Share your location to search." }}</section>{% endfor %}
-<script>document.getElementById("go").onclick = () => navigator.geolocation.getCurrentPosition(
- p => location.href = "/nearby?lat=" + p.coords.latitude.toFixed(3) + "&lon=" + p.coords.longitude.toFixed(3),
- () => document.getElementById("info").textContent = "Location not available");</script>"""
-
-AUDIT = """<h1>Admin activity log</h1>
-{% for r in rows %}<section><strong>{{ r.action }}</strong> {{ r.details }}<br><small>{{ r.created }} UTC</small></section>
-{% else %}<section>No actions recorded yet.</section>{% endfor %}"""
+from flask import abort, render_template, request, session
 
 
 def distance_m(a, b, c, d):
@@ -28,9 +10,6 @@ def distance_m(a, b, c, d):
 
 
 def register(app, db):
-    def show(body, **values):
-        return render_template_string(PAGE.replace("BODY", body), **values)
-
     def make_log():
         db().execute("CREATE TABLE IF NOT EXISTS audit(action TEXT, details TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP)")
 
@@ -48,6 +27,7 @@ def register(app, db):
     @app.route("/reopen", methods=["GET", "POST"])
     def reopen():
         message = ""
+        ok = False
         if request.method == "POST":
             code = request.form.get("code", "").strip().upper()
             reason = request.form.get("reason", "").strip()[:300]
@@ -56,10 +36,11 @@ def register(app, db):
                 db().execute("UPDATE complaints SET status='Submitted', description=description || ? WHERE id=?",
                              (f" Reopened: {reason}", row["id"]))
                 db().commit()
-                message = "Complaint reopened. The admin can review it."
+                message = "Complaint reopened successfully. The admin can review it again."
+                ok = True
             else:
-                message = "Only a resolved complaint with a correct code can be reopened."
-        return show(REOPEN, message=message)
+                message = "Only a resolved complaint with a valid tracking code can be reopened."
+        return render_template("reopen.html", message=message, ok=ok)
 
     @app.route("/nearby")
     def nearby():
@@ -72,11 +53,11 @@ def register(app, db):
                 if d <= 1000:
                     rows.append((int(d), r))
         rows.sort(key=lambda item: item[0])
-        return show(NEARBY, rows=rows, searched=searched)
+        return render_template("nearby.html", rows=rows, searched=searched, lat=lat, lon=lon)
 
     @app.route("/audit")
     def audit():
         if not session.get("admin"):
             abort(403)
         make_log()
-        return show(AUDIT, rows=db().execute("SELECT * FROM audit ORDER BY rowid DESC LIMIT 100").fetchall())
+        return render_template("audit.html", rows=db().execute("SELECT * FROM audit ORDER BY rowid DESC LIMIT 100").fetchall())

@@ -1,15 +1,65 @@
 {% extends "base.html" %}
+{% block title %}Voice Complaint Assistant — CivicDesk{% endblock %}
+{% block breadcrumb %}Voice Report{% endblock %}
+
 {% block content %}
-<section><h1>Voice assistant</h1>
- <p>Say the problem, the place and how long it has been there. Speak in English.</p>
- <button type="button" id="rec">Start recording</button>
- <p id="status" aria-live="polite">Ready.</p>
- <form method="post" action="/">
-  <input type="hidden" name="token" value="{{ token }}">
-  <textarea name="description" id="d" rows="5" required></textarea>
-  <p>Check the text, then register.</p><button>Register complaint</button>
- </form>
+<div class="page-header">
+  <div>
+    <h1>Voice Complaint Assistant</h1>
+    <p>Speak clearly about the problem, exact location, and how long it has persisted. Review the transcript before submitting.</p>
+  </div>
+</div>
+
+<section class="card featured" style="max-width:760px">
+  <div class="flex-between" style="padding:18px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:18px">
+    <div class="flex-gap">
+      <div class="stat-icon info">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      </div>
+      <div>
+        <strong style="display:block">Microphone Recorder</strong>
+        <span class="text-sm text-muted" id="status" aria-live="polite">Ready to record (up to 30 seconds).</span>
+      </div>
+    </div>
+    <button type="button" id="rec">Start recording</button>
+  </div>
+
+  <form method="post" action="/" enctype="multipart/form-data">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="lat" id="lat">
+    <input type="hidden" name="lon" id="lon">
+
+    <div class="field">
+      <label class="field-label" for="d">Transcript (editable before submit)</label>
+      <textarea name="description" id="d" rows="5" required placeholder="Your spoken complaint text appears here, or you can type manually..."></textarea>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Photo evidence (required)</span>
+      <div class="dropzone" data-upload-zone>
+        <input type="file" name="photo" accept="image/*" required>
+        <strong>Click or drag a photo of the problem</strong>
+        <small>JPG or PNG, max 5 MB</small>
+      </div>
+      <div class="upload-preview" data-upload-preview>
+        <img src="" alt="Preview">
+        <div class="upload-preview-meta"><strong data-file-name></strong><span class="text-muted" data-file-size></span></div>
+      </div>
+    </div>
+
+    <div class="flex-between mt-2">
+      <div class="flex-gap">
+        <button type="button" class="btn btn-secondary btn-sm" id="locate">Add my location</button>
+        <span class="text-sm text-muted" id="loc-info">Optional GPS</span>
+      </div>
+      <button type="submit">Register complaint</button>
+    </div>
+  </form>
+  <p class="text-sm text-muted mt-2 mb-0">Note: Server-side speech recognition uses Vosk (<code>en-in</code> model) when installed in the environment.</p>
 </section>
+{% endblock %}
+
+{% block scripts %}
 <script>
 const $ = id => document.getElementById(id);
 let recorder, timer;
@@ -20,7 +70,6 @@ async function send(blob) {
     const audio = new AudioContext();
     const decoded = await audio.decodeAudioData(await blob.arrayBuffer());
     audio.close();
-    // convert to 16,000 samples per second, one channel
     const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
     const source = offline.createBufferSource();
     source.buffer = decoded;
@@ -32,9 +81,9 @@ async function send(blob) {
     body.append("token", "{{ token }}");
     body.append("audio", new Blob([pcm]), "speech.raw");
     const data = await (await fetch("/transcribe", {method: "POST", body})).json();
-    if (data.error) $("status").textContent = "Error: " + data.error;
-    else if (!data.text) $("status").textContent = "No words recognised. Try again, closer to the mic.";
-    else { $("d").value += data.text + ". "; $("status").textContent = "Done. Check the text."; }
+    if (data.error) $("status").textContent = "Speech engine note: " + data.error;
+    else if (!data.text) $("status").textContent = "No words recognised. Try speaking closer to the mic.";
+    else { $("d").value += data.text + ". "; $("status").textContent = "Done. Review the text below."; }
   } catch (e) {
     $("status").textContent = "Error: " + e.message;
   }
@@ -55,11 +104,20 @@ $("rec").onclick = async () => {
     };
     recorder.start();
     $("rec").textContent = "Stop recording";
-    $("status").textContent = "🎤 Recording. Speak now, then press Stop.";
+    $("status").textContent = "Recording... Speak now, then press Stop.";
     timer = setTimeout(() => recorder.stop(), 30000);
   } catch (e) {
     $("status").textContent = "Microphone error: " + e.name;
   }
+};
+
+$("locate").onclick = () => {
+  $("loc-info").textContent = "Locating...";
+  navigator.geolocation.getCurrentPosition(
+    p => { $("lat").value = p.coords.latitude; $("lon").value = p.coords.longitude;
+           $("loc-info").textContent = `${p.coords.latitude.toFixed(4)}, ${p.coords.longitude.toFixed(4)}`; },
+    () => $("loc-info").textContent = "Location unavailable"
+  );
 };
 </script>
 {% endblock %}

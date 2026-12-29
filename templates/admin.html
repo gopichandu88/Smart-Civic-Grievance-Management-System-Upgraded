@@ -1,37 +1,164 @@
 {% extends "base.html" %}
+{% block title %}Admin Console — CivicDesk{% endblock %}
+{% block breadcrumb %}{% if logged_in %}Complaints Management{% else %}Admin Sign In{% endif %}{% endblock %}
+{% block head_extra %}
+{% if logged_in %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endif %}
+{% endblock %}
+
 {% block content %}
 {% if not logged_in %}
-<section><h1>Admin sign in</h1>{% if error %}<p role="alert">{{ error }}</p>{% endif %}
- <form method="post"><input type="hidden" name="token" value="{{ token }}">
-  <input type="password" name="password" placeholder="Password" required> <button>Sign in</button></form>
-</section>
+<div class="auth-wrap">
+  <section class="card featured">
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="brand-mark" style="margin:0 auto 12px;width:46px;height:46px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h1>Admin sign in</h1>
+      <p class="text-sm text-muted mt-1">Manage complaints, AI classifications, worker assignments, and SLA tracking.</p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endif %}
+    {% if env_missing %}
+    <div class="alert alert-warning text-sm">
+      <strong>Setup note:</strong> Set the <code>ADMIN_PASSWORD</code> environment variable before starting the server (e.g. <code>python run_demo.py</code>).
+    </div>
+    {% endif %}
+
+    <form method="post">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="field">
+        <label class="field-label" for="pw">Administrator password</label>
+        <input id="pw" type="password" name="password" placeholder="Enter password" required autofocus>
+      </div>
+      <button type="submit" style="width:100%">Sign in to Admin Console</button>
+    </form>
+  </section>
+</div>
 {% else %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<section><h1>Complaints ({{ rows|length }})</h1>
- <div id="map" style="height:320px"></div>
- <p>Red circles mark hotspots: 3 or more open complaints close together.</p></section>
-{% for r in rows %}
-<section>
- <strong>{{ r.code }}</strong>, {{ r.urgency }} urgency <a href="/ai/{{ r.id }}">AI report</a>
- {% if r.confidence < 0.35 %}<mark>Please check the category</mark>{% endif %}
- <p>{{ summarize(r.description) }}</p>
- <details><summary>Full complaint</summary>{{ r.description }}</details>
- {% if r.photo %}<img src="/photo/{{ r.photo }}" alt="Photo for {{ r.code }}">{% endif %}
- <form method="post"><input type="hidden" name="token" value="{{ token }}">
-  <input type="hidden" name="id" value="{{ r.id }}">
-  <select name="category">{% for c in categories %}<option {% if c == r.category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
-  <select name="status">{% for s in statuses %}<option {% if s == r.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
-  <button>Save</button></form>
+<div class="page-header">
+  <div>
+    <h1>Complaints Management</h1>
+    <p>Showing {{ rows|length }} of {{ total_count }} total complaints. Review AI predictions, inspect photos, and update status.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/dashboard">Overview</a>
+    <a class="btn btn-secondary" href="/assign">Assign workers</a>
+    <a class="btn btn-secondary" href="/report.csv">Export CSV</a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2>Geospatial Hotspot Map</h2>
+      <p>Red circles highlight DBSCAN clusters of 3+ nearby open complaints within 300 m ({{ hotspots|length }} hotspot{{ 's' if hotspots|length != 1 else '' }} detected)</p>
+    </div>
+  </div>
+  <div id="map" class="map-frame"></div>
 </section>
-{% else %}<section>No complaints yet. Register one from the report page.</section>
+
+<section class="card">
+  <div class="flex-between">
+    <div class="filter-pills">
+      <a class="filter-pill {% if not status_filter %}active{% endif %}" href="/admin{% if urgency_filter %}?urgency={{ urgency_filter }}{% endif %}">All Statuses</a>
+      {% for s in statuses %}
+      <a class="filter-pill {% if status_filter == s %}active{% endif %}" href="/admin?status={{ s|urlencode }}{% if urgency_filter %}&urgency={{ urgency_filter }}{% endif %}">{{ s }}</a>
+      {% endfor %}
+    </div>
+    <div class="filter-pills">
+      <a class="filter-pill {% if not urgency_filter %}active{% endif %}" href="/admin{% if status_filter %}?status={{ status_filter|urlencode }}{% endif %}">All Urgency</a>
+      {% for u in ["High", "Medium", "Low"] %}
+      <a class="filter-pill {% if urgency_filter == u %}active{% endif %}" href="/admin?urgency={{ u }}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}">{{ u }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% for r in rows %}
+<article class="complaint-card">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ r.code }}</span>
+      <span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }} urgency</span>
+      <span class="badge badge-{{ r.status|lower|replace(' ', '') }}">{{ r.status }}</span>
+      <span class="badge badge-neutral">ML: {{ (r.confidence * 100)|round|int }}%</span>
+      {% if r.confidence < 0.35 %}
+      <span class="badge badge-warning">Low confidence &mdash; verify</span>
+      {% endif %}
+    </div>
+    <div class="flex-gap">
+      <span class="text-sm text-muted">{{ r.created }}</span>
+      <a class="btn btn-secondary btn-sm" href="/ai/{{ r.id }}">AI report</a>
+      <a class="btn btn-secondary btn-sm" href="/receipt?code={{ r.code }}">Receipt</a>
+    </div>
+  </div>
+
+  <div class="complaint-body">
+    <div>
+      <p style="color:var(--ink);font-weight:500">{{ summarize(r.description) }}</p>
+      <details class="clean-details">
+        <summary>View full complaint description</summary>
+        <p>{{ r.description }}</p>
+      </details>
+      {% if r.lat is not none %}
+      <p class="text-sm text-muted mt-1 mb-0">
+        Location: <span class="mono">{{ "%.5f"|format(r.lat) }}, {{ "%.5f"|format(r.lon) }}</span> &middot;
+        <a href="https://www.google.com/maps?q={{ r.lat }},{{ r.lon }}" target="_blank" rel="noopener">Open in Maps</a>
+      </p>
+      {% endif %}
+    </div>
+    {% if r.photo %}
+    <img class="thumb" src="/photo/{{ r.photo }}" alt="Complaint photo for {{ r.code }}" data-lightbox>
+    {% endif %}
+  </div>
+
+  <form method="post" class="complaint-actions">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="id" value="{{ r.id }}">
+    <label class="text-sm text-muted">Category</label>
+    <select name="category" style="width:auto;min-width:170px">
+      {% for c in categories %}<option {% if c == r.category %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+    <label class="text-sm text-muted">Status</label>
+    <select name="status" style="width:auto;min-width:140px">
+      {% for s in statuses %}<option {% if s == r.status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn-sm">Save changes</button>
+  </form>
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>No complaints match this view</h3>
+  <p>Try clearing filters or register a complaint from the citizen report page.</p>
+  <a class="btn btn-secondary" href="/admin">Reset filters</a>
+</section>
 {% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if logged_in %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const points = {{ points|tojson }}, hotspots = {{ hotspots|tojson }};
-const map = L.map("map").setView(points[0] || [9.51, 77.63], 13);
+const markers = {{ markers|tojson }}, hotspots = {{ hotspots|tojson }};
+const initial = markers.length ? [markers[0].lat, markers[0].lon] : [9.512, 77.634];
+const map = L.map("map").setView(initial, 13);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap"}).addTo(map);
-points.forEach(p => L.marker(p).addTo(map));
-hotspots.forEach(h => L.circle([h.lat, h.lon], {radius: 300, color: "red"}).addTo(map));
+const colorMap = {High: "#dc2626", Medium: "#d97706", Low: "#2563eb"};
+markers.forEach(m => {
+  L.circleMarker([m.lat, m.lon], {
+    radius: 8, fillColor: colorMap[m.urgency] || "#2563eb", color: "#fff", weight: 2, fillOpacity: 0.92
+  }).addTo(map).bindPopup(`<strong>${m.code}</strong> &middot; ${m.category}<br>${m.status} (${m.urgency})`);
+});
+hotspots.forEach(h => {
+  L.circle([h.lat, h.lon], {radius: 300, color: "#dc2626", fillColor: "#dc2626", fillOpacity: 0.14, weight: 2})
+    .addTo(map).bindPopup(`<strong>Hotspot Cluster</strong><br>${h.count} open complaints nearby`);
+});
+if (markers.length > 1) {
+  map.fitBounds(markers.map(m => [m.lat, m.lon]), {padding: [30, 30], maxZoom: 15});
+}
 </script>
 {% endif %}
 {% endblock %}

@@ -1,28 +1,155 @@
 {% extends "base.html" %}
+{% block title %}Live AI Preview — CivicDesk{% endblock %}
+{% block breadcrumb %}AI Preview{% endblock %}
+
 {% block content %}
-<h1>Live AI preview</h1>
-<section><form method="post" action="/">
- <input type="hidden" name="token" value="{{ token }}">
- <textarea id="t" name="description" rows="5" required placeholder="Example: drinking water pipe leaking near the temple"></textarea>
- <button>Register complaint</button></form></section>
-<div class="stats">
- <div class="stat"><b id="cat">-</b>Suggested category</div>
- <div class="stat"><b id="urg">-</b>Urgency (keyword rule)</div>
- <div class="stat"><b id="con">-</b>Model score</div>
+<div class="page-header">
+  <div>
+    <h1>Live AI Issue Analyzer</h1>
+    <p>Test how our TF-IDF &amp; Logistic Regression model classifies your complaint before submitting it.</p>
+  </div>
 </div>
-<p>Demo model trained on a few sample sentences. An admin checks every suggestion.</p>
+
+<div class="grid-asymmetric">
+  <section class="card featured">
+    <div class="card-header">
+      <div>
+        <h2>Describe Your Issue</h2>
+        <p>Start typing to see real-time category predictions and urgency scoring</p>
+      </div>
+    </div>
+    <form method="post" action="/" enctype="multipart/form-data">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="lat" id="lat">
+      <input type="hidden" name="lon" id="lon">
+
+      <div class="field">
+        <label class="field-label" for="t">
+          <span>Complaint description</span>
+          <span class="field-hint" id="a-count">0 / 2000</span>
+        </label>
+        <textarea id="t" name="description" rows="5" data-counter="a-count" required placeholder="Example: drinking water pipe leaking near the temple since yesterday morning"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Photo evidence (required)</span>
+        <div class="dropzone" data-upload-zone>
+          <input type="file" name="photo" accept="image/*" required>
+          <strong>Click or drag a photo of the problem</strong>
+          <small>JPG or PNG, max 5 MB</small>
+        </div>
+        <div class="upload-preview" data-upload-preview>
+          <img src="" alt="Preview">
+          <div class="upload-preview-meta"><strong data-file-name></strong><span class="text-muted" data-file-size></span></div>
+        </div>
+      </div>
+
+      <div class="flex-between mt-2">
+        <div class="flex-gap">
+          <button type="button" class="btn btn-secondary btn-sm" id="locate">Add my location</button>
+          <span class="text-sm text-muted" id="loc-info">Optional GPS</span>
+        </div>
+        <button type="submit">Register complaint</button>
+      </div>
+    </form>
+  </section>
+
+  <div>
+    <div class="stats-grid" style="grid-template-columns:1fr;gap:14px">
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Predicted Category</div>
+          <div class="stat-value sm" id="cat">&mdash;</div>
+          <div class="stat-sub" id="lang">Language: waiting for text</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Urgency Rule Engine</div>
+          <div class="stat-value sm" id="urg">&mdash;</div>
+          <div class="stat-sub" id="urg-hits">Enter at least 10 characters</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Model Confidence Score</div>
+          <div class="stat-value sm" id="con">&mdash;</div>
+          <div class="progress mt-1"><span id="con-bar" style="width:0%"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <div><h2>Top Category Probabilities</h2><p>Logistic Regression softmax scores</p></div>
+      </div>
+      <div id="top-bars"><p class="text-sm text-muted mb-0">Probabilities appear once you type a complaint description.</p></div>
+    </section>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header"><div><h2>Try a Sample Prompt</h2><p>Click any example to preview the ML classifier live</p></div></div>
+  <div class="flex-gap">
+    <button type="button" class="btn btn-secondary btn-sm sample-btn">Deep pothole on the main road causing accident risk</button>
+    <button type="button" class="btn btn-secondary btn-sm sample-btn">Garbage dustbin overflowing with waste near market</button>
+    <button type="button" class="btn btn-secondary btn-sm sample-btn">Dirty drinking water pipeline leaking near bus stand</button>
+    <button type="button" class="btn btn-secondary btn-sm sample-btn">Street lamp bulb broken making road dark at night</button>
+    <button type="button" class="btn btn-secondary btn-sm sample-btn">Transformer sparking with hanging electric wire</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
 <script>
 let wait;
 const $ = id => document.getElementById(id);
-$("t").oninput = () => {
-  clearTimeout(wait);
-  wait = setTimeout(async () => {
-    const body = new FormData(); body.append("token", "{{ token }}"); body.append("text", $("t").value);
-    const d = await (await fetch("/preview", {method: "POST", body})).json();
-    $("cat").textContent = d.ready ? d.category : "-";
-    $("urg").textContent = d.ready ? d.urgency : "-";
-    $("con").textContent = d.ready ? d.confidence + "%" : "-";
-  }, 400);
+
+async function runPreview() {
+  const body = new FormData();
+  body.append("token", "{{ token }}");
+  body.append("text", $("t").value);
+  const d = await (await fetch("/preview", {method: "POST", body})).json();
+  if (!d.ready) {
+    $("cat").textContent = "—";
+    $("urg").textContent = "—";
+    $("con").textContent = "—";
+    $("con-bar").style.width = "0%";
+    $("lang").textContent = "Language: waiting for text";
+    $("urg-hits").textContent = "Enter at least 10 characters";
+    $("top-bars").innerHTML = '<p class="text-sm text-muted mb-0">Probabilities appear once you type a complaint description.</p>';
+    return;
+  }
+  $("cat").textContent = d.category;
+  $("urg").textContent = d.urgency;
+  $("con").textContent = d.confidence + "%";
+  $("con-bar").style.width = Math.min(100, d.confidence) + "%";
+  $("lang").textContent = "Language: " + d.language;
+  $("urg-hits").textContent = (d.urgency_hits && d.urgency_hits.length)
+    ? "Triggered keywords: " + d.urgency_hits.join(", ")
+    : "Rule-based priority assessment";
+  $("top-bars").innerHTML = (d.top_categories || []).map(item =>
+    `<div class="prob-row"><div class="prob-head"><strong>${item.category}</strong><span class="mono">${item.score}%</span></div><div class="progress"><span style="width:${Math.min(100, item.score)}%"></span></div></div>`
+  ).join("");
+}
+
+$("t").oninput = () => { clearTimeout(wait); wait = setTimeout(runPreview, 320); };
+
+document.querySelectorAll(".sample-btn").forEach(btn => {
+  btn.onclick = () => {
+    $("t").value = btn.textContent;
+    $("t").dispatchEvent(new Event("input"));
+    runPreview();
+  };
+});
+
+$("locate").onclick = () => {
+  $("loc-info").textContent = "Locating...";
+  navigator.geolocation.getCurrentPosition(
+    p => { $("lat").value = p.coords.latitude; $("lon").value = p.coords.longitude;
+           $("loc-info").textContent = `${p.coords.latitude.toFixed(4)}, ${p.coords.longitude.toFixed(4)}`; },
+    () => $("loc-info").textContent = "Location unavailable"
+  );
 };
 </script>
 {% endblock %}

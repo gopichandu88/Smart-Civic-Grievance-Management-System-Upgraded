@@ -1,34 +1,234 @@
 {% extends "base.html" %}
+{% block title %}Report a Civic Problem — CivicDesk{% endblock %}
+{% block breadcrumb %}Report Issue{% endblock %}
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
 {% block content %}
-{% if message %}<section role="status">{{ message }}</section>{% endif %}
-{% if error %}<section role="alert">{{ error }}</section>{% endif %}
-<section>
- <h1>Report a civic problem</h1>
- <form method="post" enctype="multipart/form-data">
-  <input type="hidden" name="token" value="{{ token }}">
-  <label for="d">Describe the problem</label>
-  <textarea id="d" name="description" rows="5" required></textarea>
-  <button type="button" id="locate">Add my location</button> <span id="info" aria-live="polite"></span>
-  <input type="hidden" name="lat" id="lat"><input type="hidden" name="lon" id="lon">
-  <p><label>Photo (required) <input type="file" name="photo" accept="image/*" required></label></p>
-  <button>Register complaint</button>
- </form>
-</section>
-<section>
- <h2>Track a complaint</h2>
- <form><input name="code" placeholder="Tracking code" required> <button>Check status</button></form>
- {% if found %}<p>{{ found.category }}: <strong>{{ found.status }}</strong></p>
- {% elif searched %}<p>No complaint has that code. Check it and try again.</p>{% endif %}
-</section>
+<div class="page-header">
+  <div>
+    <h1>Report a civic problem</h1>
+    <p>Provide a clear description, photo evidence, and optional GPS location so the right department can respond quickly.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/voice">Voice report</a>
+    <a class="btn btn-secondary" href="/analyzer">Full AI preview</a>
+  </div>
+</div>
+
+{% if message %}
+<div class="alert alert-success" role="status">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  <div style="flex:1">
+    <strong>{{ message }}</strong>
+    {% if created_code %}
+    <div class="flex-gap mt-1">
+      <span class="code-chip">{{ created_code }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-copy="{{ created_code }}">Copy code</button>
+      <a class="btn btn-secondary btn-sm" href="/receipt?code={{ created_code }}">Receipt</a>
+      <a class="btn btn-secondary btn-sm" href="/timeline?code={{ created_code }}">Timeline</a>
+      {% if created_category %}<span class="badge badge-low">{{ created_category }}</span>{% endif %}
+      {% if created_urgency %}<span class="badge badge-{{ created_urgency|lower }}">{{ created_urgency }} urgency</span>{% endif %}
+    </div>
+    {% endif %}
+    {% if similar_matches %}
+    <p class="text-sm mt-1 mb-0">Potential similar open complaints: {{ similar_matches|join(', ') }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if error %}
+<div class="alert alert-danger" role="alert">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  <div><strong>Could not register complaint:</strong> {{ error }}</div>
+</div>
+{% endif %}
+
+<div class="grid-asymmetric">
+  <section class="card featured">
+    <div class="card-header">
+      <div>
+        <h2>Complaint Details</h2>
+        <p>Supports English, Telugu (తెలుగు), Tamil (தமிழ்), and Hindi (हिन्दी)</p>
+      </div>
+    </div>
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="token" value="{{ token }}">
+
+      <div class="field">
+        <label class="field-label" for="d">
+          <span>Describe the problem</span>
+          <span class="field-hint" id="desc-count">0 / 2000</span>
+        </label>
+        <textarea id="d" name="description" rows="5" data-counter="desc-count" minlength="10" maxlength="2000" required placeholder="Example: Deep pothole on the main road near the government school causing traffic hazards since Monday."></textarea>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Photo evidence (required)</span>
+          <span class="field-hint">JPG or PNG, max 5 MB</span>
+        </div>
+        <div class="dropzone" data-upload-zone>
+          <input type="file" name="photo" accept="image/*" required>
+          <div class="dropzone-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <strong>Click to upload or drag a photo here</strong>
+          <small>Clear daylight photos help field teams verify faster</small>
+        </div>
+        <div class="upload-preview" data-upload-preview>
+          <img src="" alt="Selected photo preview">
+          <div class="upload-preview-meta">
+            <strong data-file-name>photo.jpg</strong>
+            <span class="text-muted" data-file-size>0 KB</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Location pin</span>
+          <span class="field-hint">Use GPS or click on the map</span>
+        </div>
+        <div class="flex-gap mb-0" style="margin-bottom:10px">
+          <button type="button" class="btn btn-secondary btn-sm" id="locate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>Add my location</span>
+          </button>
+          <span class="text-sm text-muted" id="info" aria-live="polite">Click map or use GPS to set exact coordinates</span>
+        </div>
+        <input type="hidden" name="lat" id="lat">
+        <input type="hidden" name="lon" id="lon">
+        <div id="pick-map" class="map-frame sm"></div>
+      </div>
+
+      <div class="flex-between mt-3">
+        <span class="text-sm text-muted">Duplicate check runs automatically on submit.</span>
+        <button type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/></svg>
+          <span>Register complaint</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <div>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Live AI Classification</h2>
+          <p>Updates as you type your complaint</p>
+        </div>
+      </div>
+      <div class="ai-panel-stat">
+        <span class="text-muted">Suggested Category</span>
+        <strong id="ai-cat">&mdash;</strong>
+      </div>
+      <div class="ai-panel-stat">
+        <span class="text-muted">Urgency Level</span>
+        <span id="ai-urg" class="badge badge-neutral">Waiting</span>
+      </div>
+      <div class="ai-panel-stat">
+        <span class="text-muted">Detected Language</span>
+        <strong id="ai-lang">&mdash;</strong>
+      </div>
+      <div class="ai-panel-stat">
+        <span class="text-muted">Model Confidence</span>
+        <strong id="ai-con">&mdash;</strong>
+      </div>
+      <div id="ai-probs" class="mt-2"></div>
+      <p class="text-sm text-muted mt-2 mb-0">TF-IDF + Logistic Regression suggestion. Every complaint is verified by an administrator.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Track a complaint</h2>
+          <p>Check current status by tracking code</p>
+        </div>
+      </div>
+      <form class="inline-form">
+        <input name="code" value="{{ searched }}" placeholder="Tracking code" required>
+        <button type="submit" class="btn-secondary">Check status</button>
+      </form>
+      {% if found %}
+      <div class="alert alert-info mt-2 mb-0">
+        <div>
+          <span class="code-chip">{{ found.code }}</span>
+          <p class="mt-1 mb-0"><strong>{{ found.category }}</strong> &mdash; <span class="badge badge-{{ found.status|lower|replace(' ', '') }}">{{ found.status }}</span></p>
+          <a class="text-sm" href="/timeline?code={{ found.code }}">View full timeline &rarr;</a>
+        </div>
+      </div>
+      {% elif searched %}
+      <div class="alert alert-warning mt-2 mb-0">No complaint found with code <strong>{{ searched }}</strong>.</div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+
+// Interactive click-to-pin map
+const map = L.map("pick-map").setView([9.512, 77.634], 13);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap"}).addTo(map);
+let marker = null;
+
+function setPin(lat, lon, label) {
+  $("lat").value = lat.toFixed(6);
+  $("lon").value = lon.toFixed(6);
+  if (marker) marker.setLatLng([lat, lon]);
+  else marker = L.marker([lat, lon]).addTo(map);
+  map.setView([lat, lon], 15);
+  $("info").textContent = `${label}: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+}
+
+map.on("click", e => setPin(e.latlng.lat, e.latlng.lng, "Pinned location"));
+
 $("locate").onclick = () => {
-  $("info").textContent = "Finding your location...";
+  $("info").textContent = "Finding your GPS location...";
   navigator.geolocation.getCurrentPosition(
-    p => { $("lat").value = p.coords.latitude; $("lon").value = p.coords.longitude;
-           $("info").textContent = "Location added"; },
-    () => $("info").textContent = "Location not available. Check Chrome and Windows settings.",
-    {timeout: 15000});
+    p => setPin(p.coords.latitude, p.coords.longitude, "GPS location"),
+    () => $("info").textContent = "GPS unavailable — click directly on the map instead.",
+    {timeout: 15000, maximumAge: 60000}
+  );
 };
+
+// Live AI preview sidebar
+let wait;
+$("d").addEventListener("input", () => {
+  clearTimeout(wait);
+  wait = setTimeout(async () => {
+    const body = new FormData();
+    body.append("token", "{{ token }}");
+    body.append("text", $("d").value);
+    try {
+      const res = await fetch("/preview", {method: "POST", body});
+      const d = await res.json();
+      if (!d.ready) {
+        $("ai-cat").textContent = "—";
+        $("ai-lang").textContent = "—";
+        $("ai-con").textContent = "—";
+        $("ai-urg").textContent = "Waiting";
+        $("ai-urg").className = "badge badge-neutral";
+        $("ai-probs").innerHTML = "";
+        return;
+      }
+      $("ai-cat").textContent = d.category;
+      $("ai-lang").textContent = d.language;
+      $("ai-con").textContent = d.confidence + "%";
+      $("ai-urg").textContent = d.urgency;
+      $("ai-urg").className = "badge badge-" + d.urgency.toLowerCase();
+      $("ai-probs").innerHTML = (d.top_categories || []).map(item =>
+        `<div class="prob-row"><div class="prob-head"><span>${item.category}</span><span class="mono">${item.score}%</span></div><div class="progress"><span style="width:${Math.min(100, item.score)}%"></span></div></div>`
+      ).join("");
+    } catch (_e) {}
+  }, 320);
+});
 </script>
 {% endblock %}

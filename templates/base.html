@@ -1,112 +1,228 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Civic Desk</title>
-<style>
- :root{--a:#4b23c8;--b:#d6247a;--ink:#1c1440;--soft:#f4f1ff}
- *{box-sizing:border-box}
- body{margin:0;display:flex;min-height:100vh;font:18px/1.6 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:linear-gradient(135deg,var(--a),var(--b)) fixed}
- header{width:240px;flex-shrink:0;height:100vh;position:sticky;top:0;overflow-y:auto;background:rgba(28,20,64,.95);padding:20px 12px}
- header strong{display:block;color:#fff;font-size:26px;margin:0 10px 14px}
- header a{display:block;color:#e5dcff;text-decoration:none;padding:6px 14px;border-radius:8px}
- header a:hover,header a:focus{background:#fff;color:var(--a)}
- main{flex:1;min-width:0;width:100%;max-width:1150px;margin:0 auto;padding:30px 20px}
- main>h1{color:#fff;font-size:36px;line-height:1.2;margin-top:0}
- main>p{color:#fff}
- section{background:#fff;padding:24px;margin-bottom:20px;border-radius:20px;box-shadow:0 14px 34px rgba(20,8,60,.28)}
- .banner{text-align:center;padding:48px 24px}
- .banner h1{font-size:clamp(32px,5vw,52px);line-height:1.15;color:var(--a);margin:0}
- input,textarea,select,button,.btn{font:inherit;padding:11px 16px;margin:4px 0;border:2px solid #d9d0f7;border-radius:12px;max-width:100%}
- textarea{width:100%}
- button,.btn{background:linear-gradient(90deg,var(--a),var(--b));border:0;color:#fff;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
- .btn.alt{background:var(--ink)}
- #ui-lang{display:block;margin:0 0 14px auto}
- img{max-width:240px;border-radius:12px}
- .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-bottom:20px}
- .stat{background:#fff;padding:22px;text-align:center;border-radius:20px;box-shadow:0 14px 34px rgba(20,8,60,.28)}
- .stat b{display:block;font-size:40px;color:var(--b)}
- .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
- .steps{display:flex;gap:6px}
- .steps span{flex:1;text-align:center;font-size:14px;padding:6px 2px;border-radius:20px;background:var(--soft)}
- .steps span.done{background:var(--a);color:#fff}
- .late{border-left:10px solid #e02d3c}
- meter{width:100%;height:18px}
- @media(max-width:760px){body{display:block}header{width:auto;height:auto;position:static}header a{display:inline-block}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CivicDesk — Smart Civic Grievance Management System{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M6 25h20M8 25V12l8-5 8 5v13M13 25v-6h6v6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="description" content="Geo-enabled Smart Civic Grievance Management System with ML classification, duplicate detection, SLA tracking, and field worker verification.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
 </head>
 <body>
-<header><strong>Civic Desk</strong>
- <a href="/home">Home</a>
- <a href="/analyzer">AI report</a>
- <a href="/">Report</a>
- <a href="/voice">Voice</a>
- <a href="/my">My dashboard</a>
- <a href="/community">Community</a>
- <a href="/timeline">Timeline</a>
- <a href="/notices">Notices</a>
- <a href="/receipt">Receipt</a>
- <a href="/feedback">Feedback</a>
- <a href="/help">Help</a>
- <a href="/proof">Proof of Fix</a>
- <a href="/health">Area health</a>
- <a href="/nearby">Near me</a>
- <a href="/reopen">Reopen</a>
- <a href="/worker">Worker</a>
- <a href="/route">Work route</a>
- {% if session.admin %}
- <a href="/dashboard">Admin dashboard</a>
- <a href="/analytics">Analytics</a>
- <a href="/command">SLA center</a>
- <a href="/search">Search</a>
- <a href="/admin">Complaints</a>
- <a href="/assign">Assign</a>
- <a href="/workers">Performance</a>
- <a href="/fraud">Fraud review</a>
- <a href="/evidence">Work photos</a>
- <a href="/repeats">Repeat problems</a>
- <a href="/audit">Activity log</a>
- {% else %}
- <a href="/admin">Admin sign in</a>
- {% endif %}
-</header>
-<main>{% block content %}{% endblock %}</main>
-{% include "lang.html" %}
-<script>
-document.querySelector("main").prepend(document.getElementById("ui-lang"));
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <a class="sidebar-brand" href="/home">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/><path d="M9 10h.01"/><path d="M15 10h.01"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>CivicDesk</strong>
+        <span>Smart Grievance Portal</span>
+      </div>
+    </a>
 
-document.querySelectorAll('textarea[name="description"]').forEach(box => {
-  const form = box.form;
-  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+    <nav class="sidebar-nav">
+      <div class="nav-group">
+        <div class="nav-label">Citizen Portal</div>
+        <a class="nav-link" href="/home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </a>
+        <a class="nav-link" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Report</span>
+        </a>
+        <a class="nav-link" href="/analyzer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+          <span>AI preview</span>
+        </a>
+        <a class="nav-link" href="/voice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span>Voice</span>
+        </a>
+        <a class="nav-link" href="/my">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h4"/></svg>
+          <span>My dashboard</span>
+        </a>
+        <a class="nav-link" href="/community">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Community</span>
+        </a>
+        <a class="nav-link" href="/timeline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Timeline</span>
+        </a>
+        <a class="nav-link" href="/notices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notices</span>
+        </a>
+      </div>
 
-  // required photo on the Voice and AI report pages
-  if (!form.querySelector('[name="photo"]')) {
-    form.enctype = "multipart/form-data";
-    const label = make("label", {textContent: "Photo (required) "});
-    label.append(make("input", {type: "file", name: "photo", accept: "image/*", required: true}));
-    form.append(label);
-  }
+      <div class="nav-group">
+        <div class="nav-label">Civic Tools</div>
+        <a class="nav-link" href="/nearby">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Near me</span>
+        </a>
+        <a class="nav-link" href="/health">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>Area health</span>
+        </a>
+        <a class="nav-link" href="/proof">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Proof of Fix</span>
+        </a>
+        <a class="nav-link" href="/receipt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+          <span>Receipt</span>
+        </a>
+        <a class="nav-link" href="/reopen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Reopen</span>
+        </a>
+        <a class="nav-link" href="/feedback">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Feedback</span>
+        </a>
+        <a class="nav-link" href="/help">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          <span>Help</span>
+        </a>
+      </div>
 
-  // location button, except where the page already has one
-  if (form.querySelector('[name="lat"]')) return;
-  const lat = make("input", {type: "hidden", name: "lat"});
-  const lon = make("input", {type: "hidden", name: "lon"});
-  const button = make("button", {type: "button", textContent: "📍 Add my location"});
-  const info = make("p", {textContent: "Location not added yet."});
-  form.append(lat, lon, button, info);
+      <div class="nav-group">
+        <div class="nav-label">Field Worker</div>
+        <a class="nav-link" href="/worker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Worker portal</span>
+        </a>
+        <a class="nav-link" href="/route">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          <span>Work route</span>
+        </a>
+        {% if session.worker %}
+        <a class="nav-link" href="/worker/logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Worker sign out</span>
+        </a>
+        {% endif %}
+      </div>
 
-  button.onclick = () => {
-    info.textContent = "Finding your location...";
-    navigator.geolocation.getCurrentPosition(
-      p => {
-        lat.value = p.coords.latitude;
-        lon.value = p.coords.longitude;
-        info.textContent = "Location added: " + p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4);
-      },
-      () => info.textContent = "Location not available. Check Chrome and Windows location settings.",
-      {timeout: 15000, maximumAge: 60000});
-  };
-});
-</script>
+      <div class="nav-group">
+        <div class="nav-label">Administration</div>
+        {% if session.admin %}
+        <a class="nav-link" href="/dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span>Admin dashboard</span>
+        </a>
+        <a class="nav-link" href="/analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Analytics</span>
+        </a>
+        <a class="nav-link" href="/command">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg>
+          <span>SLA center</span>
+        </a>
+        <a class="nav-link" href="/admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Complaints</span>
+        </a>
+        <a class="nav-link" href="/search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Search</span>
+        </a>
+        <a class="nav-link" href="/assign">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Assign workers</span>
+        </a>
+        <a class="nav-link" href="/workers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span>Performance</span>
+        </a>
+        <a class="nav-link" href="/fraud">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+          <span>Fraud review</span>
+        </a>
+        <a class="nav-link" href="/evidence">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <span>Work photos</span>
+        </a>
+        <a class="nav-link" href="/repeats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          <span>Repeat problems</span>
+        </a>
+        <a class="nav-link" href="/audit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Activity log</span>
+        </a>
+        <a class="nav-link" href="/admin/logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Admin sign out</span>
+        </a>
+        {% else %}
+        <a class="nav-link" href="/admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Admin sign in</span>
+        </a>
+        {% endif %}
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span>Emergency?</span>
+      <a class="emergency-pill" href="tel:112">Call 112</a>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="breadcrumb">
+          <span>CivicDesk</span>
+          <span>/</span>
+          <strong>{% block breadcrumb %}Portal{% endblock %}</strong>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        {% include "lang.html" %}
+        {% if session.admin %}
+        <span class="role-chip admin">Admin</span>
+        {% elif session.worker %}
+        <span class="role-chip worker">Worker: {{ session.worker }}</span>
+        {% else %}
+        <span class="role-chip">Citizen</span>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="page-footer">
+      <span>CivicDesk &mdash; Intelligent &amp; Geo-Enabled Smart Civic Grievance Management System</span>
+      <span>Dept. of CSE &bull; Kalasalingam Academy of Research and Education</span>
+    </footer>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Image preview">
+  <img src="" alt="Preview">
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

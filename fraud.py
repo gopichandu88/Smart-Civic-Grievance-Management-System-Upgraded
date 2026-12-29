@@ -5,19 +5,9 @@ from datetime import datetime
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from flask import abort, redirect, render_template_string, request, session
+from flask import abort, redirect, render_template, request, session
 
 UPLOADS = Path(__file__).parent / "uploads"
-
-PAGE = """{% extends "base.html" %}{% block content %}
-<h1>Fraud review</h1><p>A flag means "please verify". It does not prove a complaint is false.</p>
-{% for i in items %}<section class="late"><strong>{{ i.row.code }}</strong> risk score {{ i.score }}/100
-<p>{{ i.row.description }}</p><ul>{% for reason in i.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
-<p>Decision: <strong>{{ i.decision or "Not reviewed" }}</strong></p>
-<form method="post"><input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="id" value="{{ i.row.id }}">
-<button name="decision" value="Genuine">Genuine</button> <button name="decision" value="Needs field check">Needs field check</button></form>
-</section>{% else %}<section>No suspicious complaints found.</section>{% endfor %}
-{% endblock %}"""
 
 
 def photo_hash(name):
@@ -77,9 +67,8 @@ def register(app, db):
         hashes = {r["id"]: photo_hash(r["photo"]) for r in rows}
         items = []
         for position, row in enumerate(rows):
-            # compare only with EARLIER complaints, so the first one is not flagged as a copy
             score, reasons = check(row, rows[:position], hashes)
             if score >= 30:
                 items.append({"row": row, "score": score, "reasons": reasons, "decision": decisions.get(row["id"])})
         items.sort(key=lambda i: i["score"], reverse=True)
-        return render_template_string(PAGE, items=items)
+        return render_template("fraud.html", items=items)

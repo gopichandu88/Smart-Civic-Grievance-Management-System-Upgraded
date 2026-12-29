@@ -1,7 +1,46 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
+{% block title %}Worker Performance — CivicDesk{% endblock %}
+{% block breadcrumb %}Worker Performance{% endblock %}
+
 {% block content %}
-<h1>Worker performance</h1>
-{% for r in rows %}<section><strong>{{ r.worker }}</strong><p>Resolved {{ r.done }} of {{ r.total }}. Rating: {{ r.rating or "none yet" }}</p>
-<meter min="0" max="{{ r.total }}" value="{{ r.done }}"></meter></section>
-{% else %}<section>No work has been assigned yet.</section>{% endfor %}
+<div class="page-header">
+  <div>
+    <h1>Field Worker Performance</h1>
+    <p>Resolution throughput and average citizen satisfaction ratings per field team member.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/assign">Assign workers</a></div>
+</div>
+
+{% if rows %}
+<div class="grid-2">
+  {% for r in rows %}
+  {% set pct = ((r.done / r.total) * 100)|round|int if r.total else 0 %}
+  <section class="card">
+    <div class="flex-between" style="margin-bottom:12px">
+      <div class="flex-gap">
+        <div class="workflow-num">{{ r.worker[0]|upper }}</div>
+        <div>
+          <h2 style="text-transform:capitalize">{{ r.worker }}</h2>
+          <span class="text-sm text-muted">Field Operations Staff</span>
+        </div>
+      </div>
+      <span class="badge {% if r.rating and r.rating >= 4 %}badge-good{% elif r.rating %}badge-warning{% else %}badge-neutral{% endif %}">
+        {{ (r.rating|string + ' / 5 ★') if r.rating else 'No ratings yet' }}
+      </span>
+    </div>
+    <div class="flex-between text-sm" style="margin-bottom:6px">
+      <span class="text-muted">Completed jobs</span>
+      <strong class="mono">{{ r.done }} / {{ r.total }} ({{ pct }}%)</strong>
+    </div>
+    <div class="progress success"><span style="width:{{ pct }}%"></span></div>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card empty-state">
+  <h3>No worker assignments yet</h3>
+  <p>Assign complaints to field workers to track their performance here.</p>
+  <a class="btn" href="/assign">Assign first complaint</a>
+</section>
+{% endif %}
 {% endblock %}

@@ -4,19 +4,13 @@ from datetime import datetime
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
 
-from flask import abort, render_template, render_template_string, request, session
+from flask import abort, render_template, request, session
 from PIL import Image, ImageDraw
+
+import ai
 
 UPLOADS = Path(__file__).parent / "uploads"
 MAX_METRES = 200
-
-EVIDENCE = """{% extends "base.html" %}{% block content %}
-<h1>Worker photo evidence</h1>
-{% for r in rows %}<section><h2>{{ r.code }}: {{ r.category }}</h2>
-<p>Worker: {{ r.worker }}. Location: {{ r.lat }}, {{ r.lon }}.
-{% if r.metres is not none %}{{ r.metres }} m from the complaint.{% endif %}</p>
-<img src="/photo/{{ r.photo }}" alt="Work photo for {{ r.code }}"></section>
-{% else %}<section>No worker photos yet.</section>{% endfor %}{% endblock %}"""
 
 
 def metres_between(lat1, lon1, lat2, lon2):
@@ -31,9 +25,7 @@ def register(app, db):
                      " lat REAL, lon REAL, metres INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP)")
 
     def refuse(message):
-        return render_template_string('{% extends "base.html" %}{% block content %}<section><h2>Not saved</h2>'
-                                      '<p>{{ m }}</p><a class="btn" href="/worker">Try again</a></section>{% endblock %}',
-                                      m=message), 400
+        return render_template("geotag_error.html", message=message), 400
 
     @app.before_request
     def require_photos():
@@ -41,8 +33,18 @@ def register(app, db):
             return None
         file = request.files.get("photo")
         if request.path == "/" and not (file and file.filename):
-            return render_template("index.html", error="Please attach a photo of the problem.",
-                                   message=None, found=None, searched="")
+            return render_template(
+                "index.html",
+                error="Please attach a photo of the problem.",
+                message=None,
+                found=None,
+                searched="",
+                created_code=None,
+                created_category=None,
+                created_urgency=None,
+                similar_matches=[],
+                categories=list(ai.SAMPLES),
+            )
         if request.path != "/worker" or request.form.get("status") != "Resolved":
             return None
         setup()
@@ -55,7 +57,7 @@ def register(app, db):
         if not (file and file.filename):
             return refuse("A photo of the finished work is required.")
         if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
-            return refuse("Location is required. Allow location and wait for 'Geotag ready'.")
+            return refuse("Location is required. Allow GPS access and wait for 'Geotag ready'.")
         metres = None
         if row["lat"] is not None:
             metres = metres_between(lat, lon, row["lat"], row["lon"])
@@ -66,12 +68,12 @@ def register(app, db):
         except Exception:
             return refuse("The photo must be a JPG or PNG image.")
         image.thumbnail((1280, 1280))
-        # write the geotag on the photo itself
         stamp = f"{lat:.5f}, {lon:.5f}  {datetime.now():%d-%m-%Y %H:%M}"
         draw = ImageDraw.Draw(image)
-        draw.rectangle((0, image.height - 24, image.width, image.height), fill="black")
-        draw.text((8, image.height - 18), stamp, fill="white")
+        draw.rectangle((0, image.height - 26, image.width, image.height), fill=(15, 31, 61))
+        draw.text((10, image.height - 19), stamp, fill="white")
         name = secrets.token_hex(8) + ".jpg"
+        UPLOADS.mkdir(exist_ok=True)
         image.save(UPLOADS / name)
         db().execute("INSERT INTO work_photos(complaint_id, worker, photo, lat, lon, metres) VALUES(?,?,?,?,?,?)",
                      (row["id"], session["worker"], name, lat, lon, metres))
@@ -85,4 +87,4 @@ def register(app, db):
         setup()
         rows = db().execute("SELECT w.*, c.code, c.category FROM work_photos w "
                             "JOIN complaints c ON c.id=w.complaint_id ORDER BY w.rowid DESC").fetchall()
-        return render_template_string(EVIDENCE, rows=rows)
+        return render_template("evidence.html", rows=rows)

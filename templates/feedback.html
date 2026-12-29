@@ -1,9 +1,40 @@
 {% extends "base.html" %}
+{% block title %}Feedback — CivicDesk{% endblock %}
+{% block breadcrumb %}Feedback{% endblock %}
+
 {% block content %}
-<section><h1>Rate the resolution</h1><p>{{ message or "" }}</p>
- <form method="post"><input type="hidden" name="token" value="{{ token }}">
-  <input name="code" placeholder="Tracking code" required>
-  <select name="rating"><option value="5">5 (very good)</option><option>4</option><option>3</option><option>2</option><option value="1">1 (poor)</option></select>
-  <input name="comment" placeholder="Comment (optional)"><button>Send feedback</button></form>
+<div class="page-header">
+  <div>
+    <h1>Rate the Resolution</h1>
+    <p>Share how satisfied you are with the completed repair for a resolved complaint.</p>
+  </div>
+</div>
+
+<section class="card featured" style="max-width:600px">
+  {% if message %}
+  <div class="alert {% if ok %}alert-success{% else %}alert-warning{% endif %}">{{ message }}</div>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="field">
+      <label class="field-label" for="fc">Tracking code (resolved complaint)</label>
+      <input id="fc" name="code" placeholder="e.g. A1B2C3D4" required>
+    </div>
+    <div class="field">
+      <label class="field-label" for="fr">Rating</label>
+      <select id="fr" name="rating">
+        <option value="5">5 &mdash; Excellent</option>
+        <option value="4">4 &mdash; Good</option>
+        <option value="3">3 &mdash; Satisfactory</option>
+        <option value="2">2 &mdash; Needs Improvement</option>
+        <option value="1">1 &mdash; Poor</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="field-label" for="fcm">Comment <span class="field-hint">Optional</span></label>
+      <textarea id="fcm" name="comment" rows="3" maxlength="500" placeholder="Was the repair timely and effective?"></textarea>
+    </div>
+    <button type="submit">Send feedback</button>
+  </form>
 </section>
 {% endblock %}

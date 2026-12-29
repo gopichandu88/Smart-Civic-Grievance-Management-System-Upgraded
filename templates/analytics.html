@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Analytics — CivicDesk{% endblock %}
+{% block breadcrumb %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Analytics &amp; Trends</h1>
+    <p>7-day submission volume, average resolution turnaround time, and urgent backlog.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/dashboard">Overview</a>
+    <a class="btn btn-secondary" href="/report.csv">Export CSV</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div><div class="stat-label">New in Last 7 Days</div><div class="stat-value">{{ week }}</div><div class="stat-sub">Daily average {{ (week / 7)|round(1) }}</div></div>
+    <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Avg. Hours to Resolve</div><div class="stat-value">{{ hours if hours is not none else "—" }}</div><div class="stat-sub">From submission to closure</div></div>
+    <div class="stat-icon success"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Urgent &amp; Unassigned</div><div class="stat-value">{{ urgent|length }}</div><div class="stat-sub">High priority awaiting dispatch</div></div>
+    <div class="stat-icon danger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+  </div>
+</div>
+
+<div class="grid-asymmetric">
+  <section class="card">
+    <div class="card-header"><div><h2>Daily Complaints (Last 7 Days, UTC)</h2><p>Submission trend across the past week</p></div></div>
+    <div class="chart-box"><canvas id="trend-chart"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2>Department Resolution Rate</h2><p>Resolved vs total per category</p></div></div>
+    {% for c in cat_rows %}
+    {% set pct = ((c.resolved / c.total) * 100)|round|int if c.total else 0 %}
+    <div class="prob-row">
+      <div class="prob-head"><strong>{{ c.category }}</strong><span class="mono">{{ c.resolved }}/{{ c.total }} ({{ pct }}%)</span></div>
+      <div class="progress success"><span style="width:{{ pct }}%"></span></div>
+    </div>
+    {% else %}
+    <p class="text-sm text-muted">No category data yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <div><h2>Urgent &amp; Waiting</h2><p>High-urgency complaints still in Submitted status</p></div>
+    <a class="btn btn-sm" href="/assign">Assign workers</a>
+  </div>
+  {% if urgent %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Code</th><th>Category</th><th>Description</th><th>Submitted</th></tr></thead>
+      <tbody>
+        {% for r in urgent %}
+        <tr>
+          <td><span class="code-chip">{{ r.code }}</span></td>
+          <td>{{ r.category }}</td>
+          <td>{{ r.description }}</td>
+          <td class="mono text-sm">{{ r.created }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-success mb-0">No urgent complaints are waiting unassigned.</div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById("trend-chart"), {
+  type: "line",
+  data: {
+    labels: {{ labels|tojson }},
+    datasets: [{
+      label: "Complaints",
+      data: {{ values|tojson }},
+      borderColor: "#1d4ed8",
+      backgroundColor: "rgba(29, 78, 216, 0.12)",
+      fill: true,
+      tension: 0.35,
+      pointRadius: 4,
+      pointBackgroundColor: "#1d4ed8"
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {legend: {display: false}},
+    scales: {y: {beginAtZero: true, ticks: {precision: 0}}}
+  }
+});
+</script>
+{% endblock %}

@@ -7,6 +7,7 @@ __pycache__/
 # Virtual environments
 venv/
 .venv/
+vendor/
 env/
 ENV/
 
@@ -21,6 +22,8 @@ uploads/
 # Secret configuration
 .env
 .env.*
+!.env.example
+.firebaserc
 
 # Flask instance files
 instance/

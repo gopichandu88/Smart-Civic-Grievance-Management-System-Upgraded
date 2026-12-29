@@ -1,42 +1,126 @@
 {% extends "base.html" %}
+{% block title %}Field Worker Portal — CivicDesk{% endblock %}
+{% block breadcrumb %}{% if name %}Worker / {{ name }}{% else %}Worker Sign In{% endif %}{% endblock %}
+
 {% block content %}
 {% if not name %}
-<section><h1>Worker sign in</h1><p>{{ error or "" }}</p>
- <form method="post"><input type="hidden" name="token" value="{{ token }}">
-  <input name="name" placeholder="Your name" required>
-  <input type="password" name="password" placeholder="Password" required><button>Sign in</button></form>
-</section>
+<div class="auth-wrap">
+  <section class="card featured">
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="brand-mark" style="margin:0 auto 12px;width:46px;height:46px;background:linear-gradient(135deg,#0f766e,#0ea5e9)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </div>
+      <h1>Worker sign in</h1>
+      <p class="text-sm text-muted mt-1">View assigned civic tasks and upload geotagged proof-of-fix photos.</p>
+    </div>
+
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    {% if env_missing %}
+    <div class="alert alert-warning text-sm">
+      <strong>Setup note:</strong> Set <code>WORKER_PASSWORD</code> before starting the server (or run <code>python run_demo.py</code>).
+    </div>
+    {% endif %}
+
+    <form method="post">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="field">
+        <label class="field-label" for="wn">Worker name</label>
+        <input id="wn" name="name" placeholder="e.g. ramesh" required>
+      </div>
+      <div class="field">
+        <label class="field-label" for="wp">Password</label>
+        <input id="wp" type="password" name="password" placeholder="Enter worker password" required>
+      </div>
+      <button type="submit" style="width:100%">Sign in to Worker Portal</button>
+    </form>
+  </section>
+</div>
 {% else %}
-<h1>Work for {{ name }}</h1>
+<div class="page-header">
+  <div>
+    <h1>Assigned Work for <span style="text-transform:capitalize">{{ name }}</span></h1>
+    <p>Update job status and attach a GPS-stamped photo taken within 200 m before marking Resolved.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/route">Smart Work Route</a>
+    <a class="btn btn-secondary" href="/worker/logout">Sign out</a>
+  </div>
+</div>
+
 {% for r in rows %}
-<section><strong>{{ r.code }}</strong> {{ r.urgency }} urgency, {{ r.status }}
- <p>{{ r.description }}</p>
- {% if r.lat is not none %}<p><a href="https://www.google.com/maps?q={{ r.lat }},{{ r.lon }}" target="_blank">Open location</a></p>{% endif %}
- <form method="post" enctype="multipart/form-data" class="work">
-  <input type="hidden" name="token" value="{{ token }}">
-  <input type="hidden" name="id" value="{{ r.id }}">
-  <input type="hidden" name="lat"><input type="hidden" name="lon">
-  <select name="status"><option>In progress</option><option>Resolved</option></select>
-  <input name="note" value="{{ r.note }}" placeholder="Work note">
-  <p><label>Work photo (required for Resolved) <input type="file" name="photo" accept="image/*" capture="environment"></label></p>
-  <button type="button" class="geo">📍 Geotag my photo</button> <span class="info">Geotag not added.</span><br>
-  <button>Update</button>
- </form>
+<article class="complaint-card">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ r.code }}</span>
+      <strong style="color:var(--ink)">{{ r.category }}</strong>
+      <span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }} urgency</span>
+      <span class="badge badge-{{ r.status|lower|replace(' ', '') }}">{{ r.status }}</span>
+    </div>
+    {% if r.lat is not none %}
+    <a class="btn btn-secondary btn-sm" href="https://www.google.com/maps?q={{ r.lat }},{{ r.lon }}" target="_blank" rel="noopener">Navigate on Maps</a>
+    {% endif %}
+  </div>
+  <p style="color:var(--ink)">{{ r.description }}</p>
+
+  <form method="post" enctype="multipart/form-data" class="work mt-2" style="padding-top:14px;border-top:1px solid var(--border)">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="id" value="{{ r.id }}">
+    <input type="hidden" name="lat"><input type="hidden" name="lon">
+    <div class="grid-2">
+      <div class="field mb-0">
+        <label class="field-label">Update status</label>
+        <select name="status">
+          <option value="In progress" {% if r.status == 'In progress' %}selected{% endif %}>In progress</option>
+          <option value="Resolved">Resolved (requires geotagged photo)</option>
+        </select>
+      </div>
+      <div class="field mb-0">
+        <label class="field-label">Field work note</label>
+        <input name="note" value="{{ r.note or '' }}" placeholder="Describe repair progress...">
+      </div>
+    </div>
+    <div class="field mt-2">
+      <label class="field-label">Proof-of-fix photo <span class="field-hint">Required when status is Resolved</span></label>
+      <input type="file" name="photo" accept="image/*" capture="environment">
+    </div>
+    <div class="flex-between mt-2">
+      <div class="flex-gap">
+        <button type="button" class="btn btn-secondary btn-sm geo">Capture GPS Geotag</button>
+        <span class="text-sm text-muted info">Geotag not added yet.</span>
+      </div>
+      <button type="submit" class="btn-success">Save Update</button>
+    </div>
+  </form>
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>No active jobs assigned</h3>
+  <p>You're all caught up! Ask the administrator if new tasks should be assigned to you.</p>
 </section>
-{% else %}<section>No work assigned to you.</section>{% endfor %}
+{% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
 <script>
 document.querySelectorAll("form.work").forEach(form => {
-  const info = form.querySelector(".info"), photo = form.elements.photo;
-  form.elements.status.onchange = () => photo.required = form.elements.status.value === "Resolved";
+  const info = form.querySelector(".info");
+  const photo = form.elements.photo;
+  const syncReq = () => photo.required = form.elements.status.value === "Resolved";
+  form.elements.status.onchange = syncReq;
+  syncReq();
   form.querySelector(".geo").onclick = () => {
-    info.textContent = "Finding your location...";
+    info.textContent = "Acquiring GPS coordinates...";
     navigator.geolocation.getCurrentPosition(
-      p => { form.elements.lat.value = p.coords.latitude; form.elements.lon.value = p.coords.longitude;
-             info.textContent = "Geotag ready: " + p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4); },
-      () => info.textContent = "Location not available. Check Chrome and Windows settings.",
-      {enableHighAccuracy: true, timeout: 15000});
+      p => {
+        form.elements.lat.value = p.coords.latitude;
+        form.elements.lon.value = p.coords.longitude;
+        info.textContent = "Geotag ready: " + p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4);
+      },
+      () => info.textContent = "Location unavailable. Please enable browser GPS permissions.",
+      {enableHighAccuracy: true, timeout: 15000}
+    );
   };
 });
 </script>
-{% endif %}
 {% endblock %}

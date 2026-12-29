@@ -1,32 +1,60 @@
-﻿<select id="ui-lang" aria-label="Language"><option value="en">English</option><option value="ta">தமிழ் (Tamil)</option><option value="te">తెలుగు (Telugu)</option><option value="hi">हिन्दी (Hindi)</option></select>
+<div class="lang-wrap">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+  <select id="ui-lang" aria-label="Select language">
+    <option value="en">English</option>
+    <option value="te">తెలుగు</option>
+    <option value="ta">தமிழ்</option>
+    <option value="hi">हिन्दी</option>
+  </select>
+</div>
 <script>
-const T = {
- "Home": ["முகப்பு", "హోమ్", "होम"],
- "Report": ["புகார்", "ఫిర్యాదు", "शिकायत"],
- "Voice": ["குரல்", "వాయిస్", "आवाज़"],
- "My dashboard": ["என் பக்கம்", "నా డాష్‌బోర్డ్", "मेरा डैशबोर्ड"],
- "Community": ["சமூகம்", "సమాజం", "समुदाय"],
- "Notices": ["அறிவிப்புகள்", "ప్రకటనలు", "सूचनाएँ"],
- "Feedback": ["கருத்து", "అభిప్రాయం", "प्रतिक्रिया"],
- "Help": ["உதவி", "సహాయం", "मदद"],
- "Near me": ["என் அருகில்", "నా దగ్గర", "मेरे पास"],
- "Report a civic problem": ["பொது பிரச்சனையைப் புகாரளிக்கவும்", "పౌర సమస్యను నివేదించండి", "नागरिक समस्या दर्ज करें"],
- "What is wrong, and where?": ["என்ன பிரச்சனை, எங்கே?", "సమస్య ఏమిటి, ఎక్కడ?", "क्या समस्या है, और कहाँ?"],
- "Register complaint": ["புகாரைப் பதிவு செய்", "ఫిర్యాదు నమోదు చేయండి", "शिकायत दर्ज करें"],
- "Add my location": ["என் இருப்பிடத்தைச் சேர்", "నా స్థానం జోడించండి", "मेरा स्थान जोड़ें"],
- "Track a complaint": ["புகாரைக் கண்காணிக்கவும்", "ఫిర్యాదును ట్రాక్ చేయండి", "शिकायत ट्रैक करें"]
-};
-const pick = document.getElementById("ui-lang");
-try { pick.value = localStorage.getItem("lang") || "en"; } catch (e) {}
-const nodes = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-while (walker.nextNode()) {
-  const node = walker.currentNode, key = node.textContent.trim();
-  if (T[key]) nodes.push([node, key]);
-}
-function apply() {
-  const i = ["ta", "te", "hi"].indexOf(pick.value);
-  nodes.forEach(([node, key]) => node.textContent = i < 0 ? key : T[key][i]);
-}
-pick.onchange = () => { try { localStorage.setItem("lang", pick.value); } catch (e) {} apply(); };
-apply();
+(function () {
+  const T = {
+    "Home": ["హోమ్", "முகப்பு", "होम"],
+    "Report": ["ఫిర్యాదు", "புகார்", "शिकायत"],
+    "AI preview": ["AI ప్రివ్యూ", "AI முன்னோட்டம்", "AI पूर्वावलोकन"],
+    "Voice": ["వాయిస్", "குரல்", "आवाज़"],
+    "My dashboard": ["నా డాష్‌బోర్డ్", "என் பக்கம்", "मेरा डैशबोर्ड"],
+    "Community": ["సమాజం", "சமூகம்", "समुदाय"],
+    "Timeline": ["టైమ్‌లైన్", "காலக்கோடு", "समयरेखा"],
+    "Notices": ["ప్రకటనలు", "அறிவிப்புகள்", "सूचनाएँ"],
+    "Near me": ["నా దగ్గర", "என் அருகில்", "मेरे पास"],
+    "Area health": ["ప్రాంత ఆరోగ్యం", "பகுதி நலம்", "क्षेत्र स्वास्थ्य"],
+    "Proof of Fix": ["పరిష్కార నిర్ధారణ", "தீர்வு சான்று", "समाधान प्रमाण"],
+    "Receipt": ["రసీదు", "ரசீது", "रसीद"],
+    "Reopen": ["మళ్ళీ తెరవండి", "மீண்டும் திற", "पुनः खोलें"],
+    "Feedback": ["అభిప్రాయం", "கருத்து", "प्रतिक्रिया"],
+    "Help": ["సహాయం", "உதவி", "मदद"],
+    "Worker portal": ["కార్మిక పోర్టల్", "பணியாளர் பக்கம்", "कर्मचारी पोर्टल"],
+    "Work route": ["పని మార్గం", "பணி வழி", "कार्य मार्ग"],
+    "Admin sign in": ["అడ్మిన్ లాగిన్", "நிர்வாக உள்நுழைவு", "एडमिन लॉगिन"],
+    "Admin dashboard": ["అడ్మిన్ డాష్‌బోర్డ్", "நிர்வாகப் பலகை", "एडमिन डैशबोर्ड"],
+    "Report a civic problem": ["పౌర సమస్యను నివేదించండి", "பொது பிரச்சனையைப் புகாரளிக்கவும்", "नागरिक समस्या दर्ज करें"],
+    "Register complaint": ["ఫిర్యాదు నమోదు చేయండి", "புகாரைப் பதிவு செய்", "शिकायत दर्ज करें"],
+    "Add my location": ["నా స్థానం జోడించండి", "என் இருப்பிடத்தைச் சேர்", "मेरा स्थान जोड़ें"],
+    "Track a complaint": ["ఫిర్యాదును ట్రాక్ చేయండి", "புகாரைக் கண்காணிக்கவும்", "शिकायत ट्रैक करें"],
+    "Check status": ["స్థితి తనిఖీ", "நிலையைப் பார்", "स्थिति देखें"]
+  };
+  const pick = document.getElementById("ui-lang");
+  if (!pick) return;
+  try { pick.value = localStorage.getItem("lang") || "en"; } catch (_e) {}
+  const nodes = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const key = node.textContent.trim();
+    if (T[key]) nodes.push([node, key]);
+  }
+  function apply() {
+    const i = ["te", "ta", "hi"].indexOf(pick.value);
+    nodes.forEach(([node, key]) => {
+      node.textContent = i < 0 ? key : T[key][i];
+    });
+  }
+  pick.addEventListener("change", () => {
+    try { localStorage.setItem("lang", pick.value); } catch (_e) {}
+    apply();
+  });
+  apply();
+})();
 </script>

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Smart Work Route — CivicDesk{% endblock %}
+{% block breadcrumb %}Smart Work Route{% endblock %}
+{% block head_extra %}
+{% if stops %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Smart Work Route</h1>
+    <p>Urgency-first nearest-neighbor route across your assigned geolocated jobs.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/worker">Back to Worker Portal</a></div>
+</div>
+
+{% if stops %}
+<section class="card">
+  <div class="card-header"><div><h2>Optimized Route Map</h2><p>Straight-line sequence prioritizing High &rarr; Medium &rarr; Low urgency</p></div></div>
+  <div id="route-map" class="map-frame sm"></div>
+</section>
+
+{% for r, metres in stops %}
+<article class="complaint-card">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <div class="workflow-num">{{ loop.index }}</div>
+      <span class="code-chip">{{ r.code }}</span>
+      <strong style="color:var(--ink)">{{ r.category }}</strong>
+      <span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }} urgency</span>
+    </div>
+    {% if metres is not none %}
+    <span class="badge badge-neutral">{{ metres }} m from previous stop</span>
+    {% else %}
+    <span class="badge badge-low">Starting stop</span>
+    {% endif %}
+  </div>
+  <p style="color:var(--ink)">{{ r.description }}</p>
+  <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q={{ r.lat }},{{ r.lon }}">Open in Google Maps</a>
+</article>
+{% endfor %}
+{% else %}
+<section class="card empty-state">
+  <h3>No route stops available</h3>
+  <p>{% if worker %}No assigned open complaints include GPS coordinates yet.{% else %}Sign in on the Worker Portal to view your optimized route.{% endif %}</p>
+  <a class="btn" href="/worker">Go to Worker Portal</a>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if stops %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const pts = {{ route_points|tojson }};
+const map = L.map("route-map").setView([pts[0].lat, pts[0].lon], 14);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "© OpenStreetMap"}).addTo(map);
+const coords = pts.map(p => [p.lat, p.lon]);
+L.polyline(coords, {color: "#1d4ed8", weight: 3, dashArray: "6 6"}).addTo(map);
+pts.forEach((p, idx) => {
+  L.marker([p.lat, p.lon]).addTo(map)
+    .bindPopup(`<strong>Stop ${idx + 1}: ${p.code}</strong><br>${p.category} (${p.urgency})`);
+});
+if (coords.length > 1) map.fitBounds(coords, {padding: [30, 30]});
+</script>
+{% endif %}
+{% endblock %}

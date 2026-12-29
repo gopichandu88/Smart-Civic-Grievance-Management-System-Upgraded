@@ -1,20 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from flask import abort, render_template_string, session
-
-PAGE = """{% extends "base.html" %}{% block content %}
-<h1>Analytics</h1>
-<div class="stats">
- <div class="stat"><b>{{ week }}</b>New in 7 days</div>
- <div class="stat"><b>{{ hours if hours is not none else "-" }}</b>Average hours to resolve</div>
- <div class="stat"><b>{{ urgent|length }}</b>Urgent, not assigned</div>
-</div>
-<section><h2>Complaints per day (UTC)</h2>
-{% for day, n in days %}<p>{{ day }}: {{ n }} <meter min="0" max="{{ top }}" value="{{ n }}"></meter></p>{% endfor %}</section>
-<section><h2>Urgent and waiting</h2>
-{% for r in urgent %}<p><strong>{{ r.code }}</strong> {{ r.category }}: {{ r.description }}</p>
-{% else %}<p>Nothing urgent is waiting.</p>{% endfor %}<a class="btn" href="/assign">Assign workers</a></section>
-{% endblock %}"""
+from flask import abort, render_template, session
 
 
 def register(app, db):
@@ -30,5 +16,18 @@ def register(app, db):
             WHERE status='Resolved' GROUP BY complaint_id) h ON h.complaint_id=c.id
             WHERE c.status='Resolved'""").fetchone()[0]
         urgent = db().execute("SELECT * FROM complaints WHERE urgency='High' AND status='Submitted' ORDER BY id").fetchall()
-        return render_template_string(PAGE, days=days, top=max([n for _, n in days] + [1]),
-                                      week=sum(n for _, n in days), hours=hours, urgent=urgent)
+        cat_rows = db().execute(
+            "SELECT category, COUNT(*) AS total, SUM(status='Resolved') AS resolved "
+            "FROM complaints GROUP BY category ORDER BY total DESC"
+        ).fetchall()
+        return render_template(
+            "analytics.html",
+            days=days,
+            labels=[d for d, _ in days],
+            values=[n for _, n in days],
+            top=max([n for _, n in days] + [1]),
+            week=sum(n for _, n in days),
+            hours=hours,
+            urgent=urgent,
+            cat_rows=cat_rows,
+        )

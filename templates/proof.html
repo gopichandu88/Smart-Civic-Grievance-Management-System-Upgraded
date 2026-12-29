@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Proof of Fix — CivicDesk{% endblock %}
+{% block breadcrumb %}Proof of Fix{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>GPS Proof of Fix</h1>
+    <p>Visit the resolved complaint site and confirm within 200 m whether the issue was genuinely repaired.</p>
+  </div>
+</div>
+
+<section class="card featured" style="max-width:640px">
+  {% if message %}
+  <div class="alert {% if ok %}alert-success{% else %}alert-warning{% endif %}">{{ message }}</div>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="lat" id="lat">
+    <input type="hidden" name="lon" id="lon">
+
+    <div class="field">
+      <label class="field-label" for="pc">Tracking code (resolved complaint)</label>
+      <input id="pc" name="code" placeholder="e.g. A1B2C3D4" required>
+    </div>
+
+    <div class="field">
+      <div class="flex-gap">
+        <button type="button" class="btn btn-secondary btn-sm" id="go">Check my location</button>
+        <span class="text-sm text-muted" id="info">GPS location required for verification</span>
+      </div>
+    </div>
+
+    <div class="flex-gap mt-3">
+      <button type="submit" name="answer" value="fixed" class="btn-success">Yes, it is fixed</button>
+      <button type="submit" name="answer" value="not" class="btn-danger">No, still broken</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("go").onclick = () => {
+  document.getElementById("info").textContent = "Acquiring location...";
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      document.getElementById("lat").value = p.coords.latitude;
+      document.getElementById("lon").value = p.coords.longitude;
+      document.getElementById("info").textContent = `Location ready: ${p.coords.latitude.toFixed(4)}, ${p.coords.longitude.toFixed(4)}`;
+    },
+    () => document.getElementById("info").textContent = "Location unavailable. Enable GPS permissions."
+  );
+};
+</script>
+{% endblock %}

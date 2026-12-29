@@ -23,8 +23,29 @@ def register(app, db):
     def dashboard():
         admin_only()
         rating = db().execute("SELECT ROUND(AVG(rating),1) FROM feedback").fetchone()[0]
-        return render_template("dashboard.html", categories=count("category"),
-                               statuses=count("status"), rating=rating)
+        categories = count("category")
+        statuses = count("status")
+        urgencies = count("urgency")
+        total = sum(statuses.values())
+        resolved = statuses.get("Resolved", 0)
+        resolved_rate = round((resolved / total) * 100) if total else 0
+        recent = db().execute(
+            "SELECT code, category, urgency, status, date(created) AS day FROM complaints ORDER BY id DESC LIMIT 8"
+        ).fetchall()
+        feedback_count = db().execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
+        return render_template(
+            "dashboard.html",
+            categories=categories,
+            statuses=statuses,
+            urgencies=urgencies,
+            total=total,
+            open_count=total - resolved,
+            resolved=resolved,
+            resolved_rate=resolved_rate,
+            rating=rating,
+            feedback_count=feedback_count,
+            recent=recent,
+        )
 
     @app.route("/report.csv")
     def report():
@@ -35,7 +56,7 @@ def register(app, db):
         for row in db().execute("SELECT code,category,urgency,status,created,description FROM complaints"):
             writer.writerow(["'" + v if str(v).startswith(("=", "+", "-", "@")) else v for v in row])
         return Response(output.getvalue(), mimetype="text/csv",
-                        headers={"Content-Disposition": "attachment; filename=report.csv"})
+                        headers={"Content-Disposition": "attachment; filename=civic-grievances-report.csv"})
 
     @app.route("/assign", methods=["GET", "POST"])
     def assign():
@@ -50,20 +71,24 @@ def register(app, db):
                 db().commit()
             return redirect("/assign")
         rows = db().execute("SELECT c.*, a.worker, a.note FROM complaints c LEFT JOIN assignments a "
-                            "ON a.complaint_id=c.id WHERE c.status!='Resolved'").fetchall()
-        return render_template("assign.html", rows=rows)
+                            "ON a.complaint_id=c.id WHERE c.status!='Resolved' ORDER BY "
+                            "CASE c.urgency WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END, c.id DESC").fetchall()
+        known_workers = [
+            r[0] for r in db().execute("SELECT DISTINCT worker FROM assignments ORDER BY worker").fetchall()
+        ]
+        return render_template("assign.html", rows=rows, known_workers=known_workers)
 
     @app.route("/worker", methods=["GET", "POST"])
     def worker():
         setup()
         error = None
+        password = os.environ.get("WORKER_PASSWORD")
         if request.method == "POST" and "password" in request.form:
-            password = os.environ.get("WORKER_PASSWORD")
             name = request.form.get("name", "").strip().lower()
             if name and password and secrets.compare_digest(request.form["password"].encode(), password.encode()):
                 session["worker"] = name
                 return redirect("/worker")
-            error = "Check your name and password."
+            error = "Check your name and password, or confirm WORKER_PASSWORD is set."
         name = session.get("worker")
         if name and request.method == "POST":
             status = request.form.get("status")
@@ -77,13 +102,21 @@ def register(app, db):
             db().commit()
             return redirect("/worker")
         rows = db().execute("SELECT c.*, a.note FROM complaints c JOIN assignments a ON a.complaint_id=c.id "
-                            "WHERE a.worker=? AND c.status!='Resolved'", (name,)).fetchall()
-        return render_template("worker.html", name=name, rows=rows, error=error)
+                            "WHERE a.worker=? AND c.status!='Resolved' ORDER BY "
+                            "CASE c.urgency WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END, c.id DESC",
+                            (name,)).fetchall()
+        return render_template("worker.html", name=name, rows=rows, error=error, env_missing=not bool(password))
+
+    @app.route("/worker/logout")
+    def worker_logout():
+        session.pop("worker", None)
+        return redirect("/worker")
 
     @app.route("/feedback", methods=["GET", "POST"])
     def feedback():
         setup()
         message = None
+        ok = False
         if request.method == "POST":
             found = db().execute("SELECT id FROM complaints WHERE code=? AND status='Resolved'",
                                  (request.form.get("code", "").strip().upper(),)).fetchone()
@@ -92,7 +125,11 @@ def register(app, db):
                 done = db().execute("INSERT OR IGNORE INTO feedback VALUES(?,?,?)",
                                     (found["id"], int(rating), request.form.get("comment", "")[:500]))
                 db().commit()
-                message = "Thank you for your feedback." if done.rowcount else "Feedback was already given."
+                if done.rowcount:
+                    message = "Thank you for your feedback! It helps improve field service quality."
+                    ok = True
+                else:
+                    message = "Feedback has already been submitted for this complaint."
             else:
-                message = "Use the tracking code of a resolved complaint."
-        return render_template("feedback.html", message=message)
+                message = "Please enter the tracking code of a resolved complaint."
+        return render_template("feedback.html", message=message, ok=ok)

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Area Health Score — CivicDesk{% endblock %}
+{% block breadcrumb %}Area Health{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Area Health Score</h1>
+    <p>Each ~1 km grid zone starts at 100 points. Open issues reduce the score based on urgency and unresolved age.</p>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div><div class="stat-label">Average Area Health</div><div class="stat-value">{{ avg_score }}<span style="font-size:1rem;color:var(--ink-muted)">/100</span></div><div class="stat-sub">Across monitored zones</div></div>
+    <div class="stat-icon success"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Monitored Zones</div><div class="stat-value">{{ areas|length }}</div><div class="stat-sub">Approx. 1 km grid cells</div></div>
+    <div class="stat-icon info"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+  </div>
+</div>
+
+{% if areas %}
+<div class="grid-2">
+  {% for a in areas %}
+  <article class="card mb-0">
+    <div class="flex-between" style="margin-bottom:10px">
+      <div>
+        <h2 class="mono" style="font-size:1rem">{{ a.lat }}, {{ a.lon }}</h2>
+        <span class="text-sm text-muted">{{ a.open }} open &middot; {{ a.total }} total complaints</span>
+      </div>
+      <span class="badge {% if a.score >= 80 %}badge-good{% elif a.score >= 50 %}badge-warning{% else %}badge-critical{% endif %}">{{ a.grade }}</span>
+    </div>
+    <div class="flex-between text-sm" style="margin-bottom:6px">
+      <span class="text-muted">Health score</span>
+      <strong class="mono">{{ a.score }}/100</strong>
+    </div>
+    <div class="progress {% if a.score >= 80 %}success{% elif a.score >= 50 %}warning{% else %}danger{% endif %}">
+      <span style="width:{{ a.score }}%"></span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card empty-state">
+  <h3>No geolocated zones yet</h3>
+  <p>Submit complaints with GPS coordinates to generate neighborhood health scores.</p>
+</section>
+{% endif %}
+{% endblock %}

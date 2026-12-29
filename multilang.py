@@ -23,6 +23,16 @@ def indian(text):
     return any("\u0900" <= ch <= "\u0d7f" for ch in text)
 
 
+def detect_language(text):
+    if any("\u0c00" <= ch <= "\u0c7f" for ch in text):
+        return "Telugu (తెలుగు)"
+    if any("\u0b80" <= ch <= "\u0bff" for ch in text):
+        return "Tamil (தமிழ்)"
+    if any("\u0900" <= ch <= "\u097f" for ch in text):
+        return "Hindi (हिन्दी)"
+    return "English"
+
+
 def classify(text):
     if not indian(text):
         return english_classify(text)

@@ -1,18 +1,61 @@
 {% extends "base.html" %}
+{% block title %}SLA Command Center — CivicDesk{% endblock %}
+{% block breadcrumb %}SLA Command Center{% endblock %}
+
 {% block content %}
-<h1>SLA command center</h1>
-<div class="stats">
- <div class="stat"><b>{{ items|length }}</b>Open complaints</div>
- <div class="stat"><b>{{ overdue }}</b>Overdue</div>
- <div class="stat"><b>{{ high }}</b>High urgency</div>
+<div class="page-header">
+  <div>
+    <h1>SLA Command Center</h1>
+    <p>Open complaints ranked by priority score combining urgency, SLA elapsed time, and nearby cluster count.</p>
+  </div>
+  <div class="page-actions"><a class="btn" href="/assign">Assign workers</a></div>
 </div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div><div class="stat-label">Open Complaints</div><div class="stat-value">{{ items|length }}</div><div class="stat-sub">Active SLA timers</div></div>
+    <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Overdue SLA</div><div class="stat-value" style="color:var(--danger)">{{ overdue }}</div><div class="stat-sub">Immediate escalation advised</div></div>
+    <div class="stat-icon danger"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">High Urgency</div><div class="stat-value">{{ high }}</div><div class="stat-sub">24-hour target SLA window</div></div>
+    <div class="stat-icon warning"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+  </div>
+</div>
+
 {% for i in items %}
-<section class="{{ 'late' if i.late }}">
- <strong>{{ i.row.code }}</strong> {{ i.row.category }}, {{ i.row.urgency }} urgency
- <p>{{ i.row.description }}</p>
- <meter min="0" max="100" value="{{ i.score }}"></meter>
- <p>Priority {{ i.score }}/100. Similar complaints nearby: {{ i.nearby }}.
- {% if i.late %}<strong>Overdue by {{ i.hours }} hours</strong>{% else %}{{ i.hours }} hours left{% endif %}</p>
+<article class="card {% if i.late %}late{% endif %}">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ i.row.code }}</span>
+      <strong style="color:var(--ink)">{{ i.row.category }}</strong>
+      <span class="badge badge-{{ i.row.urgency|lower }}">{{ i.row.urgency }}</span>
+      <span class="badge badge-{{ i.row.status|lower|replace(' ', '') }}">{{ i.row.status }}</span>
+    </div>
+    <div class="flex-gap">
+      {% if i.late %}
+      <span class="badge badge-critical">Overdue by {{ i.hours }} hrs</span>
+      {% else %}
+      <span class="badge badge-good">{{ i.hours }} hrs remaining</span>
+      {% endif %}
+    </div>
+  </div>
+  <p style="color:var(--ink)">{{ i.row.description }}</p>
+  <div class="flex-between" style="margin-bottom:6px">
+    <span class="text-sm text-muted">Priority score: <strong style="color:var(--ink)">{{ i.score }}/100</strong></span>
+    <span class="text-sm text-muted">Similar nearby complaints: <strong>{{ i.nearby }}</strong></span>
+  </div>
+  <div class="progress {% if i.score >= 80 %}danger{% elif i.score >= 55 %}warning{% endif %}">
+    <span style="width:{{ [i.score, 100]|min }}%"></span>
+  </div>
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>Queue is clear</h3>
+  <p>No open complaints currently require SLA monitoring.</p>
 </section>
-{% else %}<section>No open complaints.</section>{% endfor %}
+{% endfor %}
 {% endblock %}

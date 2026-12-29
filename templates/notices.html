@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Public Notices — CivicDesk{% endblock %}
+{% block breadcrumb %}Public Notices{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Public Notices</h1>
+    <p>Official maintenance alerts, water supply schedules, and municipal announcements.</p>
+  </div>
+</div>
+
+{% if session.admin %}
+<section class="card featured">
+  <div class="card-header"><div><h2>Publish a Notice</h2><p>Visible immediately to all citizens</p></div></div>
+  <form method="post" class="inline-form">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input name="message" maxlength="300" placeholder="Enter announcement text..." required>
+    <button type="submit">Publish notice</button>
+  </form>
+</section>
+{% endif %}
+
+{% for n in rows %}
+<article class="card">
+  <p style="color:var(--ink);font-size:0.95rem">{{ n.message }}</p>
+  <span class="text-sm text-muted mono">{{ n.created }} UTC</span>
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>No notices published yet</h3>
+  <p>Check back later for municipal service updates and alerts.</p>
+</section>
+{% endfor %}
+{% endblock %}

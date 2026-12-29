@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Worker Photo Evidence — CivicDesk{% endblock %}
+{% block breadcrumb %}Work Photo Evidence{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Worker Photo Evidence</h1>
+    <p>Timestamped and GPS-stamped completion photos uploaded by field workers within 200 m of each issue.</p>
+  </div>
+</div>
+
+{% if rows %}
+<div class="grid-2">
+  {% for r in rows %}
+  <article class="card mb-0">
+    <div class="complaint-head">
+      <div class="complaint-meta">
+        <span class="code-chip">{{ r.code }}</span>
+        <strong style="color:var(--ink)">{{ r.category }}</strong>
+      </div>
+      {% if r.metres is not none %}
+      <span class="badge badge-good">{{ r.metres }} m verified</span>
+      {% endif %}
+    </div>
+    <img src="/photo/{{ r.photo }}" alt="Work evidence for {{ r.code }}" data-lightbox style="width:100%;height:220px;object-fit:cover;border-radius:10px;border:1px solid var(--border);cursor:zoom-in;margin-bottom:10px">
+    <div class="flex-between text-sm text-muted">
+      <span>Worker: <strong style="color:var(--ink);text-transform:capitalize">{{ r.worker }}</strong></span>
+      <span class="mono">{{ "%.4f"|format(r.lat) }}, {{ "%.4f"|format(r.lon) }}</span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card empty-state">
+  <h3>No worker completion photos yet</h3>
+  <p>Geotagged proof images appear here once field workers resolve assigned complaints.</p>
+</section>
+{% endif %}
+{% endblock %}

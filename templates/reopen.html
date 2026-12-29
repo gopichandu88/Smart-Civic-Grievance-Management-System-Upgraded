@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Reopen Complaint — CivicDesk{% endblock %}
+{% block breadcrumb %}Reopen{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reopen a Complaint</h1>
+    <p>If an issue marked Resolved was not properly fixed, reopen it so administrators can assign a follow-up inspection.</p>
+  </div>
+</div>
+
+<section class="card featured" style="max-width:600px">
+  {% if message %}
+  <div class="alert {% if ok %}alert-success{% else %}alert-warning{% endif %}">{{ message }}</div>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="field">
+      <label class="field-label" for="rc">Tracking code</label>
+      <input id="rc" name="code" placeholder="e.g. A1B2C3D4" required>
+    </div>
+    <div class="field">
+      <label class="field-label" for="rr">What is still wrong?</label>
+      <textarea id="rr" name="reason" rows="3" maxlength="300" placeholder="Briefly explain why the issue needs to be reopened..." required></textarea>
+    </div>
+    <button type="submit">Reopen complaint</button>
+  </form>
+</section>
+{% endblock %}

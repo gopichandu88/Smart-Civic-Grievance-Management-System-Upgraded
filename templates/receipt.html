@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Complaint Receipt{% if r %} {{ r.code }}{% endif %} — CivicDesk{% endblock %}
+{% block breadcrumb %}Receipt{% endblock %}
+
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <h1>Complaint Acknowledgement Receipt</h1>
+    <p>Generate or print an official summary slip for any registered tracking code.</p>
+  </div>
+</div>
+
+<section class="card no-print">
+  <form class="inline-form">
+    <input name="code" value="{{ code }}" placeholder="Enter tracking code" required>
+    <button type="submit">Show receipt</button>
+  </form>
+</section>
+
+{% if r %}
+<section class="card receipt-sheet">
+  <div class="receipt-header">
+    <div>
+      <h2 style="font-size:1.35rem">CivicDesk Municipal Portal</h2>
+      <p class="text-sm text-muted mb-0">Smart Civic Grievance Acknowledgement Slip</p>
+    </div>
+    <div style="text-align:right">
+      <div class="code-chip" style="font-size:0.95rem">{{ r.code }}</div>
+      <div class="text-sm text-muted mt-1">{{ r.created }} UTC</div>
+    </div>
+  </div>
+
+  <dl class="receipt-grid">
+    <div><dt>Department / Category</dt><dd>{{ r.category }}</dd></div>
+    <div><dt>Current Status</dt><dd><span class="badge badge-{{ r.status|lower|replace(' ', '') }}">{{ r.status }}</span></dd></div>
+    <div><dt>Urgency Level</dt><dd><span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }}</span></dd></div>
+    <div><dt>ML Confidence</dt><dd class="mono">{{ (r.confidence * 100)|round|int }}%</dd></div>
+    {% if r.lat is not none %}
+    <div style="grid-column:1 / -1"><dt>GPS Coordinates</dt><dd class="mono">{{ "%.5f"|format(r.lat) }}, {{ "%.5f"|format(r.lon) }}</dd></div>
+    {% endif %}
+  </dl>
+
+  <div style="padding:14px 16px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;margin-bottom:18px">
+    <div class="text-sm text-muted" style="font-weight:600;margin-bottom:4px">Complaint Description</div>
+    <p class="mb-0" style="color:var(--ink)">{{ r.description }}</p>
+  </div>
+
+  <div class="flex-between no-print">
+    <a class="btn btn-secondary" href="/timeline?code={{ r.code }}">View Timeline</a>
+    <button type="button" onclick="window.print()">Print or save as PDF</button>
+  </div>
+</section>
+{% elif code %}
+<section class="card empty-state">
+  <h3>No complaint found for &ldquo;{{ code }}&rdquo;</h3>
+  <p>Verify the tracking code and search again.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,9 +1,61 @@
 {% extends "base.html" %}
+{% block title %}Complaint Timeline — CivicDesk{% endblock %}
+{% block breadcrumb %}Timeline{% endblock %}
+
 {% block content %}
-<h1>Complaint timeline</h1>
-<section><form><input name="code" value="{{ code }}" placeholder="Tracking code" required> <button>Show timeline</button></form></section>
+<div class="page-header">
+  <div>
+    <h1>Complaint Timeline</h1>
+    <p>Follow the complete status history of your grievance from submission to resolution.</p>
+  </div>
+</div>
+
+<section class="card">
+  <form class="inline-form">
+    <input name="code" value="{{ code }}" placeholder="Enter 8-character tracking code" required>
+    <button type="submit">Show timeline</button>
+  </form>
+</section>
+
 {% if row %}
-<section><strong>{{ row.category }}</strong>
- <ul><li>Submitted: {{ row.created }} UTC</li>{% for e in events %}<li>{{ e.status }}: {{ e.changed }} UTC</li>{% endfor %}</ul></section>
-{% elif code %}<section>No complaint has that code.</section>{% endif %}
+{% set order = ["Submitted", "Assigned", "In progress", "Resolved"] %}
+{% set current_idx = order.index(row.status) if row.status in order else 0 %}
+<section class="card featured">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ row.code }}</span>
+      <strong style="color:var(--ink)">{{ row.category }}</strong>
+      <span class="badge badge-{{ row.urgency|lower }}">{{ row.urgency }} urgency</span>
+      <span class="badge badge-{{ row.status|lower|replace(' ', '') }}">{{ row.status }}</span>
+    </div>
+    <a class="btn btn-secondary btn-sm" href="/receipt?code={{ row.code }}">Printable receipt</a>
+  </div>
+  <p style="color:var(--ink)">{{ row.description }}</p>
+
+  <div class="stepper">
+    {% for s in order %}
+    <div class="step-item {% if loop.index0 < current_idx %}done{% elif loop.index0 == current_idx %}current{% endif %}">{{ s }}</div>
+    {% endfor %}
+  </div>
+
+  <h2 class="mt-3" style="margin-bottom:14px">Status History</h2>
+  <ul class="timeline">
+    <li>
+      <strong>Submitted</strong>
+      <div class="text-sm text-muted mono">{{ row.created }} UTC</div>
+    </li>
+    {% for e in events %}
+    <li>
+      <strong>{{ e.status }}</strong>
+      <div class="text-sm text-muted mono">{{ e.changed }} UTC</div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% elif code %}
+<section class="card empty-state">
+  <h3>No complaint found for &ldquo;{{ code }}&rdquo;</h3>
+  <p>Double-check your 8-character tracking code and try again.</p>
+</section>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Problems Near Me — CivicDesk{% endblock %}
+{% block breadcrumb %}Near Me{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Problems Near Me</h1>
+    <p>Discover open civic complaints within a 1 km radius of your current location.</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="flex-gap">
+    <button type="button" id="go">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Use my location</span>
+    </button>
+    <a class="btn btn-secondary" href="/nearby?lat=9.512&lon=77.634">Try demo center</a>
+    <span class="text-sm text-muted" id="info">{% if searched %}Showing results near {{ "%.3f"|format(lat) }}, {{ "%.3f"|format(lon) }}{% else %}Share location to search nearby issues{% endif %}</span>
+  </div>
+</section>
+
+{% if rows %}
+<div class="grid-2">
+  {% for d, r in rows %}
+  <article class="card mb-0">
+    <div class="complaint-head">
+      <div class="complaint-meta">
+        <span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }}</span>
+        <span class="badge badge-{{ r.status|lower|replace(' ', '') }}">{{ r.status }}</span>
+      </div>
+      <span class="badge badge-neutral">~{{ d }} m away</span>
+    </div>
+    <h2 style="margin-bottom:4px">{{ r.category }}</h2>
+    <p class="text-sm text-muted mb-0">Reported {{ r.created[:10] }}</p>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card empty-state">
+  <h3>{% if searched %}No open problems within 1 km{% else %}Location not searched yet{% endif %}</h3>
+  <p>{% if searched %}Your immediate neighborhood currently has no open geolocated complaints.{% else %}Click "Use my location" or "Try demo center" to scan nearby reports.{% endif %}</p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("go").onclick = () => {
+  document.getElementById("info").textContent = "Finding your location...";
+  navigator.geolocation.getCurrentPosition(
+    p => location.href = "/nearby?lat=" + p.coords.latitude.toFixed(3) + "&lon=" + p.coords.longitude.toFixed(3),
+    () => document.getElementById("info").textContent = "Location unavailable — try the demo center button."
+  );
+};
+</script>
+{% endblock %}

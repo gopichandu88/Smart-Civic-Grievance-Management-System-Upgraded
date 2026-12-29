@@ -1,0 +1,16 @@
+.git/
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.cache/
+.mypy_cache/
+.ruff_cache/
+.vscode/
+.DS_Store
+test_app.py
+run_demo.py

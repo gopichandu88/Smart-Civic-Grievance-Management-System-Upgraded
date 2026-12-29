@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Fraud Review — CivicDesk{% endblock %}
+{% block breadcrumb %}Fraud Review{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Fraud &amp; Duplicate Review</h1>
+    <p>Rule-based risk signals flag entries for human review. No complaint is automatically rejected or deleted.</p>
+  </div>
+</div>
+
+{% for i in items %}
+<article class="card late">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ i.row.code }}</span>
+      <span class="badge badge-critical">Risk score: {{ i.score }}/100</span>
+      <span class="badge badge-neutral">{{ i.row.category }}</span>
+    </div>
+    <span class="badge {% if i.decision == 'Genuine' %}badge-good{% elif i.decision %}badge-warning{% else %}badge-neutral{% endif %}">
+      {{ i.decision or "Not reviewed" }}
+    </span>
+  </div>
+  <p style="color:var(--ink)">{{ i.row.description }}</p>
+  <ul class="text-sm" style="margin:8px 0 14px;padding-left:20px;color:var(--danger)">
+    {% for reason in i.reasons %}<li>{{ reason }}</li>{% endfor %}
+  </ul>
+  <form method="post" class="flex-gap">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="id" value="{{ i.row.id }}">
+    <button type="submit" name="decision" value="Genuine" class="btn-success btn-sm">Mark Genuine</button>
+    <button type="submit" name="decision" value="Needs field check" class="btn-secondary btn-sm">Needs field check</button>
+  </form>
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>No suspicious complaints flagged</h3>
+  <p>All submissions currently appear distinct and consistent.</p>
+</section>
+{% endfor %}
+{% endblock %}

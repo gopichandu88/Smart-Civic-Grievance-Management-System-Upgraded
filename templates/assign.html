@@ -1,14 +1,46 @@
 {% extends "base.html" %}
+{% block title %}Assign Workers — CivicDesk{% endblock %}
+{% block breadcrumb %}Assign Workers{% endblock %}
+
 {% block content %}
-<h1>Assign workers</h1>
+<div class="page-header">
+  <div>
+    <h1>Assign Field Workers</h1>
+    <p>Dispatch open complaints to field staff, ordered by urgency level.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-secondary" href="/workers">Worker performance</a></div>
+</div>
+
+{% if known_workers %}
+<datalist id="worker-list">
+  {% for w in known_workers %}<option value="{{ w }}">{% endfor %}
+</datalist>
+{% endif %}
+
 {% for r in rows %}
-<section><strong>{{ r.code }}</strong> {{ r.category }}, {{ r.status }}
- <p>{{ r.description }}</p>
- {% if r.note %}<p>Worker note: {{ r.note }}</p>{% endif %}
- <form method="post"><input type="hidden" name="token" value="{{ token }}">
-  <input type="hidden" name="id" value="{{ r.id }}">
-  <input name="worker" value="{{ r.worker or '' }}" placeholder="Worker name" required>
-  <button>Assign</button></form>
+<article class="complaint-card">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ r.code }}</span>
+      <strong style="color:var(--ink)">{{ r.category }}</strong>
+      <span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }} urgency</span>
+      <span class="badge badge-{{ r.status|lower|replace(' ', '') }}">{{ r.status }}</span>
+    </div>
+    {% if r.worker %}<span class="badge badge-low">Assigned: {{ r.worker }}</span>{% endif %}
+  </div>
+  <p style="color:var(--ink)">{{ r.description }}</p>
+  {% if r.note %}<p class="text-sm text-muted"><strong>Worker note:</strong> {{ r.note }}</p>{% endif %}
+  <form method="post" class="inline-form mt-2">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="id" value="{{ r.id }}">
+    <input name="worker" list="worker-list" value="{{ r.worker or '' }}" placeholder="Enter worker name (e.g. ramesh)" required>
+    <button type="submit">{{ 'Reassign' if r.worker else 'Assign worker' }}</button>
+  </form>
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>No open complaints</h3>
+  <p>Every submitted complaint has already been resolved.</p>
 </section>
-{% else %}<section>No open complaints.</section>{% endfor %}
+{% endfor %}
 {% endblock %}

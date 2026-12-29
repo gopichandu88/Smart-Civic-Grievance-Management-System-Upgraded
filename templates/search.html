@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Search Complaints — CivicDesk{% endblock %}
+{% block breadcrumb %}Search{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Search Complaints</h1>
+    <p>Look up any grievance by tracking code, category, or description keyword.</p>
+  </div>
+</div>
+
+<section class="card">
+  <form class="inline-form">
+    <input name="q" value="{{ q }}" placeholder="Keyword, category, or tracking code...">
+    <button type="submit">Search</button>
+    {% if q %}<a class="btn btn-secondary" href="/search">Clear</a>{% endif %}
+  </form>
+</section>
+
+{% if rows %}
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Code</th><th>Category</th><th>Urgency</th><th>Status</th><th>Description</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><span class="code-chip">{{ r.code }}</span></td>
+          <td style="color:var(--ink);font-weight:500">{{ r.category }}</td>
+          <td><span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }}</span></td>
+          <td><span class="badge badge-{{ r.status|lower|replace(' ', '') }}">{{ r.status }}</span></td>
+          <td>{{ r.description[:95] }}{% if r.description|length > 95 %}&hellip;{% endif %}</td>
+          <td><a class="text-sm" href="/ai/{{ r.id }}">AI</a> &middot; <a class="text-sm" href="/receipt?code={{ r.code }}">Receipt</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card empty-state">
+  <h3>No matching complaints</h3>
+  <p>Try a different keyword or tracking code.</p>
+</section>
+{% endif %}
+{% endblock %}

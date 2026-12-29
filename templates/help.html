@@ -1,8 +1,48 @@
 {% extends "base.html" %}
+{% block title %}Help Desk — CivicDesk{% endblock %}
+{% block breadcrumb %}Help Desk{% endblock %}
+
 {% block content %}
-<h1>Help desk</h1>
-<section><form method="post"><input type="hidden" name="token" value="{{ token }}">
- <input name="question" value="{{ question }}" placeholder="How do I track my complaint?" required> <button>Ask</button></form>
- {% if answer %}<p><strong>{{ answer }}</strong></p>{% endif %}</section>
-<section><h2>Emergency</h2><p>In India, call <a href="tel:112">112</a>.</p></section>
+<div class="page-header">
+  <div>
+    <h1>Help Desk &amp; FAQs</h1>
+    <p>Ask a question about submitting, tracking, or verifying civic grievances.</p>
+  </div>
+</div>
+
+<div class="grid-asymmetric">
+  <div>
+    <section class="card featured">
+      <div class="card-header"><div><h2>Ask a Question</h2><p>Instant keyword guidance from the portal knowledge base</p></div></div>
+      <form method="post" class="inline-form">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input name="question" value="{{ question }}" placeholder="How do I track my complaint?" required>
+        <button type="submit">Ask</button>
+      </form>
+      {% if answer %}
+      <div class="alert alert-info mt-2 mb-0">
+        <div><strong>Answer:</strong> {{ answer }}</div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header"><div><h2>Common Topics</h2><p>Quick reference for citizens and students</p></div></div>
+      <div class="flex-gap">
+        <span class="cat-chip">How to report an issue</span>
+        <span class="cat-chip">Tracking code status</span>
+        <span class="cat-chip">Photo upload rules (5 MB)</span>
+        <span class="cat-chip">Telugu / Tamil / Hindi support</span>
+        <span class="cat-chip">Reopening unresolved fixes</span>
+        <span class="cat-chip">Citizen ratings &amp; feedback</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="card late">
+    <h2>Emergency Assistance</h2>
+    <p class="mt-1">This platform is for non-emergency civic maintenance. If there is immediate danger to life, fire, live electrical hazard, or road accident in India, contact emergency services right away.</p>
+    <a class="btn btn-danger mt-1" href="tel:112">Call 112 (Emergency)</a>
+  </section>
+</div>
 {% endblock %}

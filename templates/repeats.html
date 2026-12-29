@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Repeat Problems — CivicDesk{% endblock %}
+{% block breadcrumb %}Repeat Problems{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Repeat Problem Detector</h1>
+    <p>Highlights open issues occurring within 100 m of a previously resolved complaint in the same category.</p>
+  </div>
+</div>
+
+{% for new, old, metres in rows %}
+<article class="card late">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ new.code }}</span>
+      <strong style="color:var(--ink)">{{ new.category }}</strong>
+      <span class="badge badge-critical">Recurring &middot; {{ metres }} m apart</span>
+    </div>
+  </div>
+  <p style="color:var(--ink)"><strong>New complaint:</strong> {{ new.description }}</p>
+  <p class="text-sm text-muted mb-0"><strong>Previous resolved ({{ old.code }}):</strong> {{ old.description }}</p>
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>No repeat problems detected</h3>
+  <p>Earlier fixes appear to be holding up with no recurring clusters within 100 m.</p>
+</section>
+{% endfor %}
+{% endblock %}

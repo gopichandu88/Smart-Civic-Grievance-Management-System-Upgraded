@@ -1,22 +1,73 @@
 {% extends "base.html" %}
+{% block title %}My Dashboard — CivicDesk{% endblock %}
+{% block breadcrumb %}My Dashboard{% endblock %}
+
 {% block content %}
-<h1>My dashboard</h1>
-<div class="stats">
- <div class="stat"><b>{{ rows|length }}</b>My complaints</div>
- <div class="stat"><b>{{ rows|length - resolved }}</b>Open</div>
- <div class="stat"><b>{{ resolved }}</b>Resolved</div>
+<div class="page-header">
+  <div>
+    <h1>My Complaints Dashboard</h1>
+    <p>Track all grievances submitted from this browser or add an existing tracking code.</p>
+  </div>
+  <div class="page-actions"><a class="btn" href="/">Report a new problem</a></div>
 </div>
-<section><a class="btn" href="/">Report a problem</a>
- <form method="post"><input type="hidden" name="token" value="{{ token }}">
-  <input name="code" placeholder="Tracking code" required> <button>Add complaint</button></form>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div><div class="stat-label">My Complaints</div><div class="stat-value">{{ rows|length }}</div><div class="stat-sub">Saved in session</div></div>
+    <div class="stat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Open</div><div class="stat-value">{{ rows|length - resolved }}</div><div class="stat-sub">Currently being processed</div></div>
+    <div class="stat-icon warning"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="stat-label">Resolved</div><div class="stat-value">{{ resolved }}</div><div class="stat-sub">Closed complaints</div></div>
+    <div class="stat-icon success"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+  </div>
+</div>
+
+<section class="card">
+  <form method="post" class="inline-form">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input name="code" placeholder="Add complaint by tracking code (e.g. A1B2C3D4)" required>
+    <button type="submit" class="btn-secondary">Add complaint</button>
+  </form>
 </section>
+
 {% set order = ["Submitted", "Assigned", "In progress", "Resolved"] %}
 {% for r in rows %}
-<section><strong>{{ r.code }}</strong> {{ r.category }}
- <p>{{ r.description }}</p>
- <div class="steps">{% for s in order %}<span class="{{ 'done' if loop.index0 <= order.index(r.status) }}">{{ s }}</span>{% endfor %}</div>
- {% if r.status == "Resolved" %}<p><a href="/feedback">Give feedback</a></p>{% endif %}
+{% set current_idx = order.index(r.status) if r.status in order else 0 %}
+<article class="complaint-card">
+  <div class="complaint-head">
+    <div class="complaint-meta">
+      <span class="code-chip">{{ r.code }}</span>
+      <strong style="color:var(--ink)">{{ r.category }}</strong>
+      <span class="badge badge-{{ r.urgency|lower }}">{{ r.urgency }} urgency</span>
+    </div>
+    <div class="flex-gap">
+      <a class="btn btn-secondary btn-sm" href="/timeline?code={{ r.code }}">Timeline</a>
+      <a class="btn btn-secondary btn-sm" href="/receipt?code={{ r.code }}">Receipt</a>
+    </div>
+  </div>
+  <p style="color:var(--ink)">{{ r.description }}</p>
+  <div class="stepper">
+    {% for s in order %}
+    <div class="step-item {% if loop.index0 < current_idx %}done{% elif loop.index0 == current_idx %}current{% endif %}">{{ s }}</div>
+    {% endfor %}
+  </div>
+  {% if r.status == "Resolved" %}
+  <div class="flex-gap mt-2">
+    <a class="btn btn-success btn-sm" href="/feedback">Rate resolution</a>
+    <a class="btn btn-secondary btn-sm" href="/proof">GPS Proof of Fix</a>
+    <a class="btn btn-secondary btn-sm" href="/reopen">Reopen issue</a>
+  </div>
+  {% endif %}
+</article>
+{% else %}
+<section class="card empty-state">
+  <h3>No tracked complaints yet</h3>
+  <p>Submit a civic problem or paste an existing tracking code above to follow its progress.</p>
+  <a class="btn" href="/">Report a problem</a>
 </section>
-{% else %}<section>No complaints here yet. Report a problem or add a tracking code.</section>
 {% endfor %}
 {% endblock %}

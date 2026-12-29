@@ -1,6 +1,111 @@
 {% extends "base.html" %}
+{% block title %}AI Analysis Report {{ row.code }} — CivicDesk{% endblock %}
+{% block breadcrumb %}AI Report / {{ row.code }}{% endblock %}
+
 {% block content %}
-<h1>AI report for {{ row.code }}</h1>
-<p>These are suggestions. Check them before acting.</p>
-{% for name, value in results.items() %}<section><h2>{{ name }}</h2><p>{{ value }}</p></section>{% endfor %}
+<div class="page-header">
+  <div>
+    <h1>AI Analysis Report: <span class="mono">{{ row.code }}</span></h1>
+    <p>Transparent ML &amp; rule-based diagnostics to assist administrator verification.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="/admin">&larr; Back to Complaints</a>
+    <a class="btn btn-secondary" href="/receipt?code={{ row.code }}">Receipt</a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="complaint-meta" style="margin-bottom:10px">
+    <span class="badge badge-low">{{ row.category }}</span>
+    <span class="badge badge-{{ row.urgency|lower }}">{{ row.urgency }} urgency</span>
+    <span class="badge badge-{{ row.status|lower|replace(' ', '') }}">{{ row.status }}</span>
+    <span class="badge badge-neutral">Language: {{ language }}</span>
+  </div>
+  <p style="color:var(--ink);font-size:1rem">{{ row.description }}</p>
+  <p class="text-sm text-muted mb-0"><strong>Extractive Summary:</strong> {{ summary_text }}</p>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header"><div><h2>Category Probabilities</h2><p>TF-IDF + Logistic Regression confidence breakdown</p></div></div>
+    {% for item in top_cats %}
+    <div class="prob-row">
+      <div class="prob-head"><strong>{{ item.category }}</strong><span class="mono">{{ item.score }}%</span></div>
+      <div class="progress"><span style="width:{{ [item.score, 100]|min }}%"></span></div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2>Urgency &amp; Risk Signals</h2><p>Rule-based triage and fraud-indicator score</p></div></div>
+    <div class="ai-panel-stat">
+      <span class="text-muted">Urgency Assessment</span>
+      <span class="badge badge-{{ urg_level|lower }}">{{ urg_level }}</span>
+    </div>
+    <div class="ai-panel-stat">
+      <span class="text-muted">Matched Urgency Keywords</span>
+      <strong>{{ urg_hits|join(', ') if urg_hits else 'None' }}</strong>
+    </div>
+    <div class="ai-panel-stat">
+      <span class="text-muted">Fraud Risk Score</span>
+      <span class="badge {% if risk_score >= 30 %}badge-critical{% else %}badge-good{% endif %}">{{ risk_score }}/100</span>
+    </div>
+    {% if risk_reasons %}
+    <ul class="text-sm mt-1 mb-0" style="padding-left:18px;color:var(--danger)">
+      {% for r in risk_reasons %}<li>{{ r }}</li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-muted mt-1 mb-0">No suspicious text, duplicate photo, or burst patterns detected.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header"><div><h2>Similar Open/Past Complaints</h2><p>TF-IDF Cosine Similarity within {{ row.category }}</p></div></div>
+    {% for s in similar_items %}
+    <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+      <div class="flex-between">
+        <span class="code-chip">{{ s.code }}</span>
+        <span class="badge badge-warning">{{ s.score }}% match</span>
+      </div>
+      <p class="text-sm mt-1 mb-0">{{ s.description }}</p>
+    </div>
+    {% else %}
+    <p class="text-sm text-muted mb-0">No highly similar complaints found in the same category.</p>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2>Photo &amp; Volume Diagnostics</h2><p>SHA-256 fingerprint, dimensions, and category trend</p></div></div>
+    {% if photo_meta %}
+    <div class="ai-panel-stat"><span class="text-muted">Image Resolution</span><strong class="mono">{{ photo_meta.resolution }}</strong></div>
+    <div class="ai-panel-stat"><span class="text-muted">Format / Size</span><strong>{{ photo_meta.format }} &middot; {{ photo_meta.size_kb }} KB</strong></div>
+    <div class="ai-panel-stat"><span class="text-muted">SHA-256 Fingerprint</span><span class="mono text-sm">{{ photo_meta.sha256 }}</span></div>
+    <div class="ai-panel-stat">
+      <span class="text-muted">Reused Photo Check</span>
+      {% if reused_photos %}<span class="badge badge-critical">Matches {{ reused_photos|join(', ') }}</span>
+      {% else %}<span class="badge badge-good">Unique image</span>{% endif %}
+    </div>
+    {% else %}
+    <p class="text-sm text-muted">No photo attached to this complaint.</p>
+    {% endif %}
+    <div class="ai-panel-stat">
+      <span class="text-muted">{{ row.category }} Volume (7 days / All)</span>
+      <strong>{{ recent_count }} / {{ total_cat_count }}</strong>
+    </div>
+  </section>
+</div>
+
+{% if sentiment %}
+<section class="card">
+  <div class="card-header"><div><h2>Citizen Feedback Sentiment</h2><p>Lexicon-based analysis of post-resolution comment</p></div></div>
+  <div class="flex-gap">
+    <span class="badge {% if sentiment.label == 'Positive' %}badge-good{% elif sentiment.label == 'Negative' %}badge-critical{% else %}badge-neutral{% endif %}">{{ sentiment.label }}</span>
+    <strong>{{ sentiment.rating }}/5 Stars</strong>
+    <span class="text-sm text-muted">{{ sentiment.detail }}</span>
+  </div>
+  {% if sentiment.comment %}<p class="mt-2 mb-0">"{{ sentiment.comment }}"</p>{% endif %}
+</section>
+{% endif %}
 {% endblock %}
